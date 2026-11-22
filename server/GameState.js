@@ -1,5 +1,5 @@
 const EventEmitter = require('events');
-const { CARD_DB, TOKEN_MONSTER, TOKEN_JK, TOKEN_V, TOKEN_ZERATINE_CHILD, TOKEN_DAISUKE, TOKEN_KAWAUSO, TOKEN_SHARK, cardArt, makeCard, buildDeck, newUid } = require('../shared/cards');
+const { CARD_DB, TOKEN_MONSTER, TOKEN_JK, TOKEN_V, TOKEN_V_ARTS, TOKEN_ZERATINE_CHILD, TOKEN_DAISUKE, TOKEN_KAWAUSO, TOKEN_SHARK, cardArt, makeCard, buildDeck, newUid } = require('../shared/cards');
 const { QUESTS, BOSS_RUSH_COURSES, PUZZLES } = require('../shared/quests');
 
 class GameState extends EventEmitter {
@@ -2264,7 +2264,7 @@ const SUPPORT_EFFECTS = {
       player: p, cardId: c.id, description: 'かとりーな → Vトークン2体生成',
       resolve() {
         for (let i = 0; i < 2; i++) {
-          let tk = makeCard(TOKEN_V); tk.summonSick = true;
+          let tk = makeCard({ ...TOKEN_V, art: TOKEN_V_ARTS[i] }); tk.summonSick = true; // 1体目=かとりーな、2体目=けゔぃん の絵
           self.G.players[p].field.push(tk);
         }
         self.log('かとりーな:Vトークン2体生成');

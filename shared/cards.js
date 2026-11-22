@@ -93,7 +93,12 @@ const DECK_MAX_BEFORE_RELEASE={ kawauso:{ sagi:2, shinigami:2 } };
 
 const TOKEN_MONSTER={id:'token_monster',name:'魔物',type:'creature',subtype:['魔物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
 const TOKEN_JK={id:'token_jk',name:'女子高生',type:'creature',subtype:['人間','一般人'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
-const TOKEN_V={id:'token_v',name:'V',type:'creature',subtype:['V'],cost:0,power:200,toughness:200,abilities:[],text:'トークン',isToken:true};
+// V トークンの絵(1体目=かとりーな、2体目=けゔぃん。かとりーなが2体出す時にこの順で付ける)。id はどちらも token_v のまま。
+// あとから足した絵はアプリに同梱されていないので、どの版のアプリでも出るよう、サーバーの絵を絶対URLで指す(ブラウザ版も同じ絵を読む)。
+// 手元のサーバーで確かめる時は、環境変数 ART_HOST='' で相対パス(img/…)に戻せる
+var ART_HOST=(typeof process!=='undefined'&&process.env&&typeof process.env.ART_HOST==='string')?process.env.ART_HOST:'https://game.sarubedo.jp/';
+const TOKEN_V_ARTS=[ART_HOST+'img/token_v_katorina.jpg',ART_HOST+'img/token_v_kevin.jpg'];
+const TOKEN_V={id:'token_v',art:TOKEN_V_ARTS[0],name:'V',type:'creature',subtype:['V'],cost:0,power:200,toughness:200,abilities:[],text:'トークン',isToken:true};
 const TOKEN_ZERATINE_CHILD={id:'token_zeratine_child',art:'img/token_zeratine_child.png',artStyle:'object-position:35% 25%;',name:'ゼラチネ子供',type:'creature',subtype:['スライム','魔物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
 const TOKEN_KAWAUSO={id:'token_kawauso',art:'img/token_kawauso.jpg',name:'かわうそ',type:'creature',subtype:['動物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
 const TOKEN_SHARK={id:'token_shark',art:'img/token_shark.jpg',name:'サメ魔物',type:'creature',subtype:['魔物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true}; // キャプテン・ジョーが出す
@@ -140,5 +145,5 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.Capacitor&
 
 // Node.js用エクスポート（ブラウザでは無視される）
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
+  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
 }

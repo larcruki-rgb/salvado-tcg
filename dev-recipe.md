@@ -399,3 +399,12 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - 難しさの目安(同じ測り方・各100戦): この盤面で**38%**(fantasy 14/25、lovecome 7/25、creator 5/25、deck60 12/25)。応援5のままだと11%、オリオンと聖剣を最初から場と手札に置く形は3%。ケーさんは応援7で遊んで★4に決めた
 - テスト: `tests/deck_validation.test.js` V12(新しい盤面・山札の底の聖剣・名前と星と説明の数字がサーバー側と client.js でそろっているか)、`tests/maou13_ai.test.js` J6・J8〜J12(最初の一手・オリオンと聖剣の優先・応援に置かない)
 
+
+## V トークンの絵（2026-11-22）
+- かとりーなが出す V トークン2体に絵を付けた。1体目=かとりーな、2体目=けゔぃん。id はどちらも `token_v`、名前「V」・200/200 は今までどおり
+- 絵の出どころ: かとりーなさんの PSD 2つ（サルベドカード＿かとりーな.psd の「レイヤー 40 のコピー 2」、サルベドカード＿けゔぃん.psd の「レイヤー 41 のコピー 3」）。背景の「レイヤー 2」に重ね、「画像入れるところ」の枠で切り、ゲームの絵の枠の比(262:172)に合わせて 865x568 にした → `client/img/token_v_katorina.jpg` / `token_v_kevin.jpg`
+- **絵は絶対URLで指す**（`shared/cards.js` の `ART_HOST` + `TOKEN_V_ARTS`）。理由: 配布済みのアプリはこの絵を同梱していないし、同梱の client.js も変えられない。でもカードの `art` はサーバーが送る対戦状態に入るので、`https://game.sarubedo.jp/img/…` にしておけば、どの版のアプリでもサーバーから読んで出る。アプリの作り直しは要らない
+- 手元のサーバーで絵を確かめる時は `ART_HOST=''` を付けて起動すると相対パス(img/…)に戻る
+- `server/GameState.js` の `katorina`: `makeCard({ ...TOKEN_V, art: TOKEN_V_ARTS[i] })`。`TOKEN_V` の既定の絵は1枚目(かとりーな)
+- テスト: `tests/token_v_art.test.js`（11件）。Codex レビュー: 指摘なし
+- 確かめていないこと: 実機のアプリでの見え方（画面の描く関数を使った手元の写真までは確認）
