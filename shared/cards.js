@@ -143,12 +143,14 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.Capacitor&
   try{var _gate=document.createElement('script');_gate.src='https://game.sarubedo.jp/shared/app_gate.js?t='+Date.now();(document.head||document.documentElement).appendChild(_gate);}catch(e){}
 }
 
-// V トークンの絵は、カード枠の猫耳や縁に隠れる所(リボンの端など)が描かれていない。
-// 猫耳がかぶらない「場の小さいカード」では、絵を少し寄せて、その描かれていない所を外に出す(拡大したカードは変えない)。
-//   かとりーな: 下を軸に 1.25 倍 → 上の2割(左のリボンの端)が外に出る / けゔぃん: 左上を軸に 1.2 倍 → 右端で切れる指が外に出る
+// V トークンの絵は、カード枠の猫耳や縁に隠れる所(髪のてっぺん・リボンの端など)がちゃんと描かれていない。
+// 猫耳がかぶらない「場の小さいカード」では絵を寄せて、拡大カードで枠の窓から見えている範囲の内側だけを見せる(拡大したカードは変えない)。
+//   絵は 790x518。猫耳は上から最大 83px まで隠す(tests/token_v_art.test.js の EAR_MAX)。枠の縁は下 5px を隠す。
+//   寄せた後に見える縦の範囲 = 上から 軸y×(1-1/倍率)×518 px 〜 そこから 518/倍率 px。これが 83 より下・513 より上に収まるようにする
+//   かとりーな: 1.25 倍・軸 50% 94.6% → 縦 98〜512 / けゔぃん: 1.25 倍・軸 0% 87% → 縦 90〜505(左寄せで、右端で切れる指も外に出す)
 // 見た目の指定だが、配布済みのアプリの style.css は変えられないので、起動のたびにサーバーから読まれるこのファイルから足す
-const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 100%;}'
-  +'.mini-card .mc-art img[src*="token_v_kevin"]{transform:scale(1.2);transform-origin:0% 0%;}';
+const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 94.6%;}'
+  +'.mini-card .mc-art img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 87%;}';
 if(typeof document!=='undefined'){
   try{var _tvCss=document.createElement('style');_tvCss.textContent=TOKEN_V_MINI_CSS;(document.head||document.documentElement).appendChild(_tvCss);}catch(e){}
 }

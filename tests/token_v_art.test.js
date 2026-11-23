@@ -63,8 +63,14 @@ async function settle(gs, prompts) {
     ok(TOKEN_V_ARTS.every(a => css.indexOf('img[src*="' + a.split('/').pop().replace('.jpg', '') + '"]') >= 0), 'T4) 2枚とも、絵のファイル名で寄せる指定がある');
     const sels = css.split('}').filter(x => x.trim()).map(x => x.split('{')[0].trim());
     ok(sels.length === 2 && sels.every(x => x.indexOf('.mini-card .mc-art img[') === 0) && css.indexOf('card-frame') < 0, 'T4) 指定は小さいカードの絵だけに掛かる: ' + sels.join(' / '));
-    const m = css.match(/token_v_katorina"\]\{transform:scale\(([0-9.]+)\);transform-origin:50% 100%;\}/);
-    ok(!!m && (1 - 1 / parseFloat(m[1])) * 518 >= 84 + 6, 'T4) かとりーな: 下を軸に寄せて、左のリボンの端(絵の上から84pxまで)が外に出る'); }
+    // 絵は 790x518。拡大カードの枠は、猫耳が上から最大 83px、縁が下 5px を隠す。そこは描かれていないので、小さいカードで見える縦の範囲はその内側に収める
+    const EAR_MAX = 83, H = 518, BOTTOM = 513;
+    for (const who of ['katorina', 'kevin']) {
+      const m = css.match(new RegExp('token_v_' + who + '"\\]\\{transform:scale\\(([0-9.]+)\\);transform-origin:([0-9.]+)% ([0-9.]+)%;\\}'));
+      const z = m ? parseFloat(m[1]) : 0, oy = m ? parseFloat(m[3]) / 100 : 0;
+      const top = oy * (1 - 1 / z) * H, bottom = top + H / z;
+      ok(!!m && top >= EAR_MAX + 5 && bottom <= BOTTOM, 'T4) ' + who + ': 小さいカードで見える縦の範囲 ' + Math.round(top) + '〜' + Math.round(bottom) + ' が、猫耳(83)より下・縁(513)より上に収まる');
+    } }
 
   console.log('RESULT ' + (fails ? 'FAIL ' + fails : 'ALL PASS'));
   process.exit(fails ? 1 : 0);
