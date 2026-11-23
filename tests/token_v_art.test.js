@@ -5,7 +5,7 @@ const path = require('path'); const fs = require('fs');
 const ROOT = path.join(__dirname, '..');
 delete process.env.ART_HOST;
 const GameState = require(path.join(ROOT, 'server/GameState.js'));
-const { CARD_DB, TOKEN_V, TOKEN_V_ARTS, TOKEN_V_MINI_CSS, makeCard, cardArt } = require(path.join(ROOT, 'shared/cards.js'));
+const { CARD_DB, TOKEN_V, TOKEN_V_ARTS, TOKEN_V_MINI_CSS, TOKEN_V_VIEWS, makeCard, cardArt } = require(path.join(ROOT, 'shared/cards.js'));
 const mc = id => makeCard(CARD_DB.find(c => c.id === id));
 let fails = 0; const ok = (c, l) => { console.log((c ? 'PASS ' : 'FAIL ') + l); if (!c) fails++; };
 const _log = console.log; const quiet = fn => { console.log = () => {}; try { return fn(); } finally { console.log = _log; } };
@@ -58,29 +58,29 @@ async function settle(gs, prompts) {
   { const out = require('child_process').execFileSync(process.execPath, ['-e', "const c=require(process.argv[1]);console.log(c.TOKEN_V_ARTS.join(','))", path.join(ROOT, 'shared/cards.js')], { env: Object.assign({}, process.env, { ART_HOST: '' }) }).toString().trim();
     ok(out === 'img/token_v_katorina.jpg,img/token_v_kevin.jpg', "T3) ART_HOST='' で相対パスになる: " + out); }
 
-  // T4) 枠なしで絵が出る所(場の小さいカード・攻撃の瞬間の演出・ブロック選びの小さい絵)だけ絵を寄せる指定。
-  //     猫耳に隠れるはずの、描かれていない所を外に出す。拡大カード(.card-frame-art)には掛けない
+  // T4) 枠なしで絵が出る所(場の小さいカード 縦/横・攻撃の瞬間の演出・ブロック選びの小さい絵)だけ絵を寄せる指定。
+  //     どこを映すかはケーさんが PSD の枠で決めた値(TOKEN_V_VIEWS)。拡大カード(.card-frame-art)には掛けない
   { const css = String(TOKEN_V_MINI_CSS || '');
-    const rules = css.split('}').filter(x => x.trim()).map(x => ({ sels: x.split('{')[0].split(',').map(y => y.trim()), body: x.split('{')[1] || '' }));
-    const ALLOWED = ['.mini-card .mc-art img[', '.combat-card-img img[', '.blk-atk>img['];
-    const allSels = [].concat.apply([], rules.map(r => r.sels));
-    ok(allSels.length === 6 && allSels.every(x => ALLOWED.some(a => x.indexOf(a) === 0)) && css.indexOf('card-frame') < 0, 'T4) 指定は枠なしで絵が出る3か所だけに掛かる: ' + allSels.join(' / '));
-    // 絵は 790x518。拡大カードの枠は、猫耳が上から最大 83px、縁が下 5px を隠す。そこは描かれていないので、見える縦の範囲はその内側に収める
-    const EAR_MAX = 83, H = 518, BOTTOM = 513;
+    const rules = css.split('}').filter(x => x.trim()).map(x => ({ sel: x.split('{')[0].trim(), body: x.split('{')[1] || '' }));
+    // 箱の 横÷縦(実画面で測った値。場のカードは奥に傾けて表示されるので、傾ける前の箱)。絵は 790x518
+    const PLACES = { field: ['.mini-card .mc-art img[', 83 / 65], fieldL: ['.is-landscape .mini-card .mc-art img[', 63 / 75], attack: ['.combat-card-img img[', 106 / 102.2], block: ['.blk-atk>img[', 64 / 48] };
+    const W = 790, H = 518;
+    // ケーさんの枠が通る横の範囲(51〜691)では、猫耳は上から 78.3px まで隠す(絵の端のほうでは最大 83)。縁は 513 から下を隠す
+    const EAR = 78.3, BOTTOM = 513;
+    ok(rules.length === 8 && rules.every(r => Object.keys(PLACES).some(k => r.sel.indexOf(PLACES[k][0]) === 0)) && css.indexOf('card-frame') < 0, 'T4) 指定は枠なしで絵が出る所だけに掛かる(2人×4か所=' + rules.length + ')');
     for (const who of ['katorina', 'kevin']) {
-      for (const place of ALLOWED) {
-        const r = rules.filter(x => x.sels.some(y => y === place + 'src*="token_v_' + who + '"]'))[0];
-        const m = r && r.body.match(/transform:scale\(([0-9.]+)\);transform-origin:([0-9.]+)% ([0-9.]+)%;/);
-        const z = m ? parseFloat(m[1]) : 0, ox = m ? parseFloat(m[2]) / 100 : 0, oy = m ? parseFloat(m[3]) / 100 : 0;
-        const top = oy * (1 - 1 / z) * H, bottom = top + H / z;
-        ok(!!m && top >= EAR_MAX + 5 && bottom <= BOTTOM, 'T4) ' + who + ' ' + place + ' 見える縦の範囲 ' + Math.round(top) + '〜' + Math.round(bottom) + ' が、猫耳(83)より下・縁(513)より上に収まる');
-        if (place === '.blk-atk>img[') {
-          // 外側に切り取る箱が無いので、clip-path が寄せ方と同じ範囲を切っていること(ずれると絵がはみ出すか欠ける)
-          const c = r && r.body.match(/clip-path:inset\(([0-9.]+)% ([0-9.]+)% ([0-9.]+)% ([0-9.]+)%/);
-          const k = (1 - 1 / z) * 100, want = [oy * k, (1 - ox) * k, (1 - oy) * k, ox * k];
-          ok(!!c && want.every((w, n) => Math.abs(w - parseFloat(c[n + 1])) < 0.05), 'T4) ' + who + ' ブロック選びの絵: 切り取る範囲が寄せ方と合っている ' + (c ? c.slice(1, 5).join(' ') : 'なし'));
-          // 縁(client.js が要素に直接書く 1px)が残ると、絵の入る範囲が縁の内側にずれて上の計算と合わなくなる
-          ok(/border:0!important;/.test(r ? r.body : ''), 'T4) ' + who + ' ブロック選びの絵: 縁を無くして、絵の入る範囲を箱と一致させている');
+      for (const key of Object.keys(PLACES)) {
+        const v = (TOKEN_V_VIEWS[who] || {})[key] || [0, 0, 0], z = v[0], px = v[1], py = v[2];
+        const h = H / z, w = h * PLACES[key][1], l = px / 100 * (W - w), t = py / 100 * (H - h);
+        ok(z >= 1 && t >= EAR + 2 && t + h <= BOTTOM && l >= 0 && l + w <= W + 0.5, 'T4) ' + who + ' ' + key + ': 映る範囲 横' + Math.round(l) + '〜' + Math.round(l + w) + ' 縦' + Math.round(t) + '〜' + Math.round(t + h) + ' が、描かれている範囲(猫耳より下・縁より上)に収まる');
+        const r = rules.filter(x => x.sel === PLACES[key][0] + 'src*="token_v_' + who + '"]')[0];
+        const want = 'object-position:' + px + '% 50%;transform:scale(' + z + ');transform-origin:' + px + '% ' + py + '%;';
+        ok(!!r && r.body.indexOf(want) === 0, 'T4) ' + who + ' ' + key + ': 指定が値どおりに作られている');
+        if (key === 'block') {
+          // 外側に切り取る箱が無いので、clip-path が寄せ方と同じ範囲を切っていること(ずれると絵がはみ出すか欠ける)。縁が残ると 1px ずれる
+          const c = r && r.body.match(/clip-path:inset\(([0-9.]+)% ([0-9.]+)% ([0-9.]+)% ([0-9.]+)% round 3px\);border:0!important;$/);
+          const k = 1 - 1 / z, exp = [py * k, (100 - px) * k, (100 - py) * k, px * k];
+          ok(!!c && exp.every((e, n) => Math.abs(e - parseFloat(c[n + 1])) < 0.01), 'T4) ' + who + ' ブロック選びの絵: 切り取る範囲が寄せ方と合っていて、縁を無くしている ' + (c ? c.slice(1, 5).join(' ') : 'なし'));
         }
       }
     } }

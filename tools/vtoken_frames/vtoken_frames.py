@@ -7,14 +7,16 @@ import sys, os, json
 W, H = 790, 518                 # 絵のサイズ(client/img/token_v_*.jpg)
 EAR_MAX, BOTTOM = 83, 513       # 枠の猫耳が隠す最大の深さ、縁が隠し始める下端
 WHO = [("katorina", "かとりーな"), ("kevin", "けゔぃん")]
-# 画面上の箱(実画面で測った値 2026-11-23)。枠の形(横÷縦)はここから決まる
+# 画面上の箱(実画面で測った値 2026-11-23)。枠の形(横÷縦)はここから決まる。
+# 場のカードは奥に傾けて表示されている(rotateX)ので、傾ける前の箱で測ること。傾いた後の見た目(縦 80.3x61.7・横 61.2x70.1)で
+# 測ると形がずれる(最初の PSD はこの間違った形で作った。Codex の指摘で直した)
 PLACES = [
-    ("field_l", "枠_場のカード_スマホ横", 61.2, 70.1, (0, 160, 70)),
-    ("field", "枠_場のカード_スマホ縦", 80.3, 61.7, (40, 110, 255)),
+    ("field_l", "枠_場のカード_スマホ横", 63.0, 75.0, (0, 160, 70)),
+    ("field", "枠_場のカード_スマホ縦", 83.0, 65.0, (40, 110, 255)),
     ("attack", "枠_攻撃の瞬間", 106.0, 102.2, (255, 120, 0)),
 ]
 BLOCK_ASPECT = 64 / 48.0        # ブロック選びの小さい絵。枠は作らず「場のカード_スマホ縦」の枠に合わせる
-# 枠の最初の位置(2026-11-23 時点の cards.js の寄せ方: 倍率, 軸x, 軸y)
+# 枠の最初の位置(current.json が無い時だけ使う。2026-11-23 にケーさんが調整する前の寄せ方: 倍率, 軸x, 軸y)
 START = {"katorina": (1.25, 0.5, 0.946), "kevin": (1.25, 0.0, 0.87)}
 FONT = "/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"
 
@@ -47,6 +49,8 @@ def start_rect(bw, bh, z, ox, oy):
 def make(repo, outdir):
     from PIL import Image, ImageDraw, ImageFont
     edge = ear_edge(repo)
+    cur_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "current.json")
+    cur = json.load(open(cur_path, encoding="utf8")) if os.path.exists(cur_path) else None
     for who, jp in WHO:
         d = os.path.join(outdir, who)
         os.makedirs(d, exist_ok=True)
@@ -67,6 +71,8 @@ def make(repo, outdir):
         start = {}
         for key, name, bw, bh, col in PLACES:
             l, t, w, h = start_rect(bw, bh, *START[who])
+            if cur and key in cur.get(who, {}):  # 前回ケーさんが決めた枠(current.json)があれば、そこから始める
+                l, t, w, h = [int(round(n)) for n in cur[who][key]["rect"]]
             start[key] = [l, t, w, h]
             im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
             dr = ImageDraw.Draw(im)

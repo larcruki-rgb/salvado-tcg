@@ -144,24 +144,38 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.Capacitor&
 }
 
 // V トークンの絵は、カード枠の猫耳や縁に隠れる所(髪のてっぺん・リボンの端など)がちゃんと描かれていない。
-// 猫耳がかぶらない「場の小さいカード」では絵を寄せて、拡大カードで枠の窓から見えている範囲の内側だけを見せる(拡大したカードは変えない)。
-//   絵は 790x518。猫耳は上から最大 83px まで隠す(tests/token_v_art.test.js の EAR_MAX)。枠の縁は下 5px を隠す。
-//   寄せた後に見える縦の範囲 = 上から 軸y×(1-1/倍率)×518 px 〜 そこから 518/倍率 px。これが 83 より下・513 より上に収まるようにする
-//   かとりーな: 1.25 倍・軸 50% 94.6% → 縦 98〜512 / けゔぃん: 1.25 倍・軸 0% 87% → 縦 90〜505(左寄せで、右端で切れる指も外に出す)
-// 見た目の指定だが、配布済みのアプリの style.css は変えられないので、起動のたびにサーバーから読まれるこのファイルから足す
-// 枠なしで絵が出る所は3つ: 場の小さいカード(.mc-art)、攻撃の瞬間の演出(.combat-card-img)、ブロック選びの小さい絵(.blk-atk の直下の img)。
-//   ブロック選びの絵は外側に切り取る箱が無いので、clip-path で同じ範囲を切る(上=軸y×(1-1/倍率)、下=(1-軸y)×(1-1/倍率)、左右も同じ式)。
-//   金色の縁(1px)があると絵の入る範囲が縁の内側にずれて計算と合わず、切った後に縁が一部だけ残るので、この2枚だけ縁を無くす。
-//   縁は client.js が要素に直接書いているので !important が要る
-const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"],.combat-card-img img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 94.6%;}'
-  +'.mini-card .mc-art img[src*="token_v_kevin"],.combat-card-img img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 87%;}'
-  +'.blk-atk>img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 94.6%;clip-path:inset(18.92% 10% 1.08% 10% round 3px);border:0!important;}'
-  +'.blk-atk>img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 90%;clip-path:inset(18% 20% 2% 0% round 3px);border:0!important;}';
+// 枠なしで絵が出る所では、絵を寄せて、描かれている範囲の内側だけを見せる(拡大したカードは変えない)。
+// どこを映すかはケーさんが PSD の枠で決めた(2026-11-23。~/Desktop/Vトークン_枠調整/、読み方は tools/vtoken_frames/README.txt)。
+//   値は [倍率, 寄せx%, 寄せy%]。絵 790x518 のうち映る範囲は 縦=518/倍率、横=縦×箱の横÷縦、
+//   左端=寄せx×(790-横)、上端=寄せy×(518-縦)。数字を手で直さず、PSD を読み直して入れること
+//   field=場の小さいカード(スマホ縦・PC) / fieldL=同じくスマホ横 / attack=攻撃の瞬間の演出 / block=ブロック選びの小さい絵(field の枠に合わせた値)
+const TOKEN_V_VIEWS={
+  katorina:{field:[1.2047,54.15,93.18],fieldL:[1.2075,51.51,93.26],attack:[1.2047,52.32,93.18],block:[1.2047,54.64,93.18]},
+  kevin:{field:[1.216,25.82,91.3],fieldL:[1.2131,39.1,89.01],attack:[1.2188,36.66,89.25],block:[1.216,23.2,91.3]}
+};
+// 見た目の指定だが、配布済みのアプリの style.css は変えられないので、起動のたびにサーバーから読まれるこのファイルから足す。
+//   object-position は、箱より横長の絵のどの横位置を箱に入れるか(これが無いと絵の左右の端のほうは映せない)。
+//   ブロック選びの絵は外側に切り取る箱が無いので、clip-path で同じ範囲を切る。金色の縁(1px)があると絵の入る範囲が
+//   縁の内側にずれて計算と合わず、切った後に縁が一部だけ残るので縁を無くす(縁は client.js が要素に直接書いているので !important が要る)
+function tokenVCss(views){
+  var out='';
+  var base=function(v){return 'object-position:'+v[1]+'% 50%;transform:scale('+v[0]+');transform-origin:'+v[1]+'% '+v[2]+'%;';};
+  Object.keys(views).forEach(function(who){
+    var v=views[who],img='img[src*="token_v_'+who+'"]';
+    out+='.mini-card .mc-art '+img+'{'+base(v.field)+'}';
+    out+='.is-landscape .mini-card .mc-art '+img+'{'+base(v.fieldL)+'}';
+    out+='.combat-card-img '+img+'{'+base(v.attack)+'}';
+    var b=v.block,k=1-1/b[0],f=function(n){return (Math.round(n*100)/100)+'%';};
+    out+='.blk-atk>'+img+'{'+base(b)+'clip-path:inset('+f(b[2]*k)+' '+f((100-b[1])*k)+' '+f((100-b[2])*k)+' '+f(b[1]*k)+' round 3px);border:0!important;}';
+  });
+  return out;
+}
+const TOKEN_V_MINI_CSS=tokenVCss(TOKEN_V_VIEWS);
 if(typeof document!=='undefined'){
   try{var _tvCss=document.createElement('style');_tvCss.textContent=TOKEN_V_MINI_CSS;(document.head||document.documentElement).appendChild(_tvCss);}catch(e){}
 }
 
 // Node.js用エクスポート（ブラウザでは無視される）
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_MINI_CSS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
+  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_MINI_CSS,TOKEN_V_VIEWS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
 }
