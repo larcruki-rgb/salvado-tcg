@@ -98,6 +98,9 @@ const TOKEN_JK={id:'token_jk',name:'女子高生',type:'creature',subtype:['人�
 // 手元のサーバーで確かめる時は、環境変数 ART_HOST='' で相対パス(img/…)に戻せる
 var ART_HOST=(typeof process!=='undefined'&&process.env&&typeof process.env.ART_HOST==='string')?process.env.ART_HOST:'https://game.sarubedo.jp/';
 const TOKEN_V_ARTS=[ART_HOST+'img/token_v_katorina.jpg',ART_HOST+'img/token_v_kevin.jpg'];
+// けゔぃんの絵は、場の小さいカードで髪のてっぺんまで入るよう、上に少し広く切ってある(790x552)。
+// 拡大カードでは下に合わせて、PSD の完成見本と同じ範囲を見せる(小さいカードは絵の高さがそのまま入るので、この指定では変わらない)
+const TOKEN_V_ART_STYLES=['','object-position:50% 100%;'];
 const TOKEN_V={id:'token_v',art:TOKEN_V_ARTS[0],name:'V',type:'creature',subtype:['V'],cost:0,power:200,toughness:200,abilities:[],text:'トークン',isToken:true};
 const TOKEN_ZERATINE_CHILD={id:'token_zeratine_child',art:'img/token_zeratine_child.png',artStyle:'object-position:35% 25%;',name:'ゼラチネ子供',type:'creature',subtype:['スライム','魔物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
 const TOKEN_KAWAUSO={id:'token_kawauso',art:'img/token_kawauso.jpg',name:'かわうそ',type:'creature',subtype:['動物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
@@ -145,15 +148,15 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.Capacitor&
 
 // V トークンの絵は、カード枠の猫耳や縁に隠れる所(リボンの端など)が描かれていない。
 // 猫耳がかぶらない「場の小さいカード」では、絵を少し寄せて、その描かれていない所を外に出す(拡大したカードは変えない)。
-//   かとりーな: 下を軸に 1.25 倍 → 上の2割(左のリボンの端)が外に出る / けゔぃん: 左上を軸に 1.2 倍 → 右端で切れる指が外に出る
+//   かとりーな: 下を軸に 1.25 倍 → 上の2割(左のリボンの端)が外に出る / けゔぃん: 左上を軸に 1.25 倍 → 髪のてっぺんは残し、右端で切れる指が外に出る
 // 見た目の指定だが、配布済みのアプリの style.css は変えられないので、起動のたびにサーバーから読まれるこのファイルから足す
 const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 100%;}'
-  +'.mini-card .mc-art img[src*="token_v_kevin"]{transform:scale(1.2);transform-origin:0% 0%;}';
+  +'.mini-card .mc-art img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 0%;}';
 if(typeof document!=='undefined'){
   try{var _tvCss=document.createElement('style');_tvCss.textContent=TOKEN_V_MINI_CSS;(document.head||document.documentElement).appendChild(_tvCss);}catch(e){}
 }
 
 // Node.js用エクスポート（ブラウザでは無視される）
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_MINI_CSS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
+  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_ART_STYLES,TOKEN_V_MINI_CSS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
 }

@@ -5,7 +5,7 @@ const path = require('path'); const fs = require('fs');
 const ROOT = path.join(__dirname, '..');
 delete process.env.ART_HOST;
 const GameState = require(path.join(ROOT, 'server/GameState.js'));
-const { CARD_DB, TOKEN_V, TOKEN_V_ARTS, TOKEN_V_MINI_CSS, makeCard, cardArt } = require(path.join(ROOT, 'shared/cards.js'));
+const { CARD_DB, TOKEN_V, TOKEN_V_ARTS, TOKEN_V_ART_STYLES, TOKEN_V_MINI_CSS, makeCard, cardArt } = require(path.join(ROOT, 'shared/cards.js'));
 const mc = id => makeCard(CARD_DB.find(c => c.id === id));
 let fails = 0; const ok = (c, l) => { console.log((c ? 'PASS ' : 'FAIL ') + l); if (!c) fails++; };
 const _log = console.log; const quiet = fn => { console.log = () => {}; try { return fn(); } finally { console.log = _log; } };
@@ -65,6 +65,12 @@ async function settle(gs, prompts) {
     ok(sels.length === 2 && sels.every(x => x.indexOf('.mini-card .mc-art img[') === 0) && css.indexOf('card-frame') < 0, 'T4) 指定は小さいカードの絵だけに掛かる: ' + sels.join(' / '));
     const m = css.match(/token_v_katorina"\]\{transform:scale\(([0-9.]+)\);transform-origin:50% 100%;\}/);
     ok(!!m && (1 - 1 / parseFloat(m[1])) * 518 >= 84 + 6, 'T4) かとりーな: 下を軸に寄せて、左のリボンの端(絵の上から84pxまで)が外に出る'); }
+
+  // T5) けゔぃんの絵は上に広く切ってあるので、拡大カードでは下に合わせる指定が付く(かとりーなは指定なし)。画面へ送る状態にも入る
+  { const { gs, prompts } = setup(); gs.G.players[0].hand.push(mc('katorina'));
+    quiet(() => gs.playCard(0, 0)); await settle(gs, prompts);
+    const st = gs.getStateForPlayer(1).opp.field.filter(c => c.id === 'token_v').map(c => c.artStyle || '');
+    ok(st.length === 2 && st[0] === '' && st[1] === 'object-position:50% 100%;' && st[1] === TOKEN_V_ART_STYLES[1], 'T5) 2体目(けゔぃん)だけ、下に合わせる指定が相手の画面にも届く: ' + JSON.stringify(st)); }
 
   console.log('RESULT ' + (fails ? 'FAIL ' + fails : 'ALL PASS'));
   process.exit(fails ? 1 : 0);
