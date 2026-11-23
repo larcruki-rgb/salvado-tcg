@@ -5,7 +5,7 @@ const path = require('path'); const fs = require('fs');
 const ROOT = path.join(__dirname, '..');
 delete process.env.ART_HOST;
 const GameState = require(path.join(ROOT, 'server/GameState.js'));
-const { CARD_DB, TOKEN_V, TOKEN_V_ARTS, makeCard, cardArt } = require(path.join(ROOT, 'shared/cards.js'));
+const { CARD_DB, TOKEN_V, TOKEN_V_ARTS, TOKEN_V_MINI_CSS, makeCard, cardArt } = require(path.join(ROOT, 'shared/cards.js'));
 const mc = id => makeCard(CARD_DB.find(c => c.id === id));
 let fails = 0; const ok = (c, l) => { console.log((c ? 'PASS ' : 'FAIL ') + l); if (!c) fails++; };
 const _log = console.log; const quiet = fn => { console.log = () => {}; try { return fn(); } finally { console.log = _log; } };
@@ -57,6 +57,14 @@ async function settle(gs, prompts) {
   // T3) ART_HOST='' なら相対パス(手元の確認用)
   { const out = require('child_process').execFileSync(process.execPath, ['-e', "const c=require(process.argv[1]);console.log(c.TOKEN_V_ARTS.join(','))", path.join(ROOT, 'shared/cards.js')], { env: Object.assign({}, process.env, { ART_HOST: '' }) }).toString().trim();
     ok(out === 'img/token_v_katorina.jpg,img/token_v_kevin.jpg', "T3) ART_HOST='' で相対パスになる: " + out); }
+
+  // T4) 場の小さいカードだけ絵を寄せる指定(猫耳に隠れるはずの、描かれていない所を外に出す)。拡大カード(.card-frame-art)には掛けない
+  { const css = String(TOKEN_V_MINI_CSS || '');
+    ok(TOKEN_V_ARTS.every(a => css.indexOf('img[src*="' + a.split('/').pop().replace('.jpg', '') + '"]') >= 0), 'T4) 2枚とも、絵のファイル名で寄せる指定がある');
+    const sels = css.split('}').filter(x => x.trim()).map(x => x.split('{')[0].trim());
+    ok(sels.length === 2 && sels.every(x => x.indexOf('.mini-card .mc-art img[') === 0) && css.indexOf('card-frame') < 0, 'T4) 指定は小さいカードの絵だけに掛かる: ' + sels.join(' / '));
+    const m = css.match(/token_v_katorina"\]\{transform:scale\(([0-9.]+)\);transform-origin:50% 100%;\}/);
+    ok(!!m && (1 - 1 / parseFloat(m[1])) * 518 >= 84 + 6, 'T4) かとりーな: 下を軸に寄せて、左のリボンの端(絵の上から84pxまで)が外に出る'); }
 
   console.log('RESULT ' + (fails ? 'FAIL ' + fails : 'ALL PASS'));
   process.exit(fails ? 1 : 0);

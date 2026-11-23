@@ -143,7 +143,17 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.Capacitor&
   try{var _gate=document.createElement('script');_gate.src='https://game.sarubedo.jp/shared/app_gate.js?t='+Date.now();(document.head||document.documentElement).appendChild(_gate);}catch(e){}
 }
 
+// V トークンの絵は、カード枠の猫耳や縁に隠れる所(リボンの端など)が描かれていない。
+// 猫耳がかぶらない「場の小さいカード」では、絵を少し寄せて、その描かれていない所を外に出す(拡大したカードは変えない)。
+//   かとりーな: 下を軸に 1.25 倍 → 上の2割(左のリボンの端)が外に出る / けゔぃん: 左上を軸に 1.2 倍 → 右端で切れる指が外に出る
+// 見た目の指定だが、配布済みのアプリの style.css は変えられないので、起動のたびにサーバーから読まれるこのファイルから足す
+const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 100%;}'
+  +'.mini-card .mc-art img[src*="token_v_kevin"]{transform:scale(1.2);transform-origin:0% 0%;}';
+if(typeof document!=='undefined'){
+  try{var _tvCss=document.createElement('style');_tvCss.textContent=TOKEN_V_MINI_CSS;(document.head||document.documentElement).appendChild(_tvCss);}catch(e){}
+}
+
 // Node.js用エクスポート（ブラウザでは無視される）
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
+  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_MINI_CSS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
 }
