@@ -149,8 +149,14 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&window.Capacitor&
 //   寄せた後に見える縦の範囲 = 上から 軸y×(1-1/倍率)×518 px 〜 そこから 518/倍率 px。これが 83 より下・513 より上に収まるようにする
 //   かとりーな: 1.25 倍・軸 50% 94.6% → 縦 98〜512 / けゔぃん: 1.25 倍・軸 0% 87% → 縦 90〜505(左寄せで、右端で切れる指も外に出す)
 // 見た目の指定だが、配布済みのアプリの style.css は変えられないので、起動のたびにサーバーから読まれるこのファイルから足す
-const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 94.6%;}'
-  +'.mini-card .mc-art img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 87%;}';
+// 枠なしで絵が出る所は3つ: 場の小さいカード(.mc-art)、攻撃の瞬間の演出(.combat-card-img)、ブロック選びの小さい絵(.blk-atk の直下の img)。
+//   ブロック選びの絵は外側に切り取る箱が無いので、clip-path で同じ範囲を切る(上=軸y×(1-1/倍率)、下=(1-軸y)×(1-1/倍率)、左右も同じ式)。
+//   金色の縁(1px)があると絵の入る範囲が縁の内側にずれて計算と合わず、切った後に縁が一部だけ残るので、この2枚だけ縁を無くす。
+//   縁は client.js が要素に直接書いているので !important が要る
+const TOKEN_V_MINI_CSS='.mini-card .mc-art img[src*="token_v_katorina"],.combat-card-img img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 94.6%;}'
+  +'.mini-card .mc-art img[src*="token_v_kevin"],.combat-card-img img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 87%;}'
+  +'.blk-atk>img[src*="token_v_katorina"]{transform:scale(1.25);transform-origin:50% 94.6%;clip-path:inset(18.92% 10% 1.08% 10% round 3px);border:0!important;}'
+  +'.blk-atk>img[src*="token_v_kevin"]{transform:scale(1.25);transform-origin:0% 90%;clip-path:inset(18% 20% 2% 0% round 3px);border:0!important;}';
 if(typeof document!=='undefined'){
   try{var _tvCss=document.createElement('style');_tvCss.textContent=TOKEN_V_MINI_CSS;(document.head||document.documentElement).appendChild(_tvCss);}catch(e){}
 }
