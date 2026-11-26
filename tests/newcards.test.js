@@ -181,7 +181,7 @@ const act = (gs, p, fi, aid) => quiet(() => gs.activateAbility(fi, aid, p));
     ok(!z.tapped && F(gs, 0).includes(food), 'E1) 回答するまでは何も払っていない');
     const seen = await settle(gs, prompts, (p) => { if (p.type === 'zeratine_eat_target') return { targetIdx: 1 }; });
     ok(!seen.some(x => x.indexOf('regen_confirm') >= 0), 'E1) 生贄に蘇生確認が出ない(ミーコと応援があっても)');
-    ok(z.tapped && !F(gs, 0).includes(food) && inGrave(gs, 0, 'mamachari') === 1 && inGrave(gs, 0, 'healthy_sleep') === 1, 'E1) ゼラチネはタップ、生贄とそのエンチャントは墓地へ');
+    ok(!z.tapped && !F(gs, 0).includes(food) && inGrave(gs, 0, 'mamachari') === 1 && inGrave(gs, 0, 'healthy_sleep') === 1, 'E1) ゼラチネはタップしない(2026-11-29〜)、生贄とそのエンチャントは墓地へ');
     ok(gs.getP(z, 0) === before[0] + 200 && gs.getT(z, 0) === before[1] + 100, 'E1) 増えるのは素の200/100だけ (' + before.join('/') + ' → ' + gs.getP(z, 0) + '/' + gs.getT(z, 0) + ')');
     ok(z.counters.length === 1 && z.counters[0].power === 200 && z.counters[0].toughness === 100 && idle(gs), 'E1) カウンターとして載る。止まっていない'); }
 
@@ -220,7 +220,7 @@ const act = (gs, p, fi, aid) => quiet(() => gs.activateAbility(fi, aid, p));
     act(gs, 0, 0, 'activated_zeratine_eat');
     await settle(gs, prompts, (p) => { if (p.type === 'zeratine_eat_target') return { targetIdx: 1 }; });
     ok(gs.getP(z, 0) === 300 && gs.getT(z, 0) === 800, 'E6) ダリア(0/500)を捕食 → 300/800');
-    ok(z.tapped && !gs.getActivatable(z, 0).some(a => a.id === 'activated_zeratine_split'), 'E6) 捕食したターンはタップしているので、分裂は選べない');
+    ok(!z.tapped && gs.getActivatable(z, 0).some(a => a.id === 'activated_zeratine_split'), 'E6) 捕食してもタップしないので、同じターンに分裂も選べる(2026-11-29〜)');
     quiet(() => gs.untapAll()); // 次の自分のターン(アンタップ。カウンターは残る)
     act(gs, 0, 0, 'activated_zeratine_split');
     await settle(gs, prompts);

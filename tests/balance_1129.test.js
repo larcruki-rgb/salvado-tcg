@@ -1,4 +1,4 @@
-// 2026-11-29 の調整(サルベド猫=4枚選ぶ・2枚制限 / 一般女子高生A=応援2・2回まで / 山岩ヤシロ=割り込み / ひかる=視聴者だけタップ)。
+// 2026-11-29 の調整(サルベド猫=4枚選ぶ・2枚制限 / 一般女子高生A=応援2・2回まで / 山岩ヤシロ=割り込み / ひかる=視聴者だけタップ / ゼラチネ=捕食にタップ不要)。
 // 実行: node tests/balance_1129.test.js
 const fs = require('fs'); const path = require('path'); const ROOT = path.join(__dirname, '..');
 const GameState = require(path.join(ROOT, 'server/GameState.js'));
@@ -176,6 +176,31 @@ const JK = 'create_token_jk';
     ok(a.tapped === false && b.tapped === true, 'H3) 投稿キャラはタップしない(元からタップしていたものはそのまま)');
     ok(def('hikaru').text === '2枚ドロー→視聴者を全タップ' && def('hikaru').cost === 2 && def('hikaru').speed === 'sorcery', 'H4) カードの文・コスト2・割り込み不可のまま'); }
 
+  // ================= 大食冠 ゼラチネ: 捕食にタップが要らない =================
+  const EAT = 'activated_zeratine_eat', SPLIT = 'activated_zeratine_split';
+  const rdy = id => { const c = mc(id); c.summonSick = false; c.tapped = false; return c; };
+  const eat = async (gs, prompts, ti) => { gs.activateAbility(0, EAT, 0); await settle(gs, prompts, (p) => p.type === 'zeratine_eat_target' ? { targetIdx: ti } : (p.type === 'block' ? { assignments: {} } : undefined)); };
+  { const { gs, prompts } = setup(9); const P = gs.G.players[0]; const z = rdy('zeratine'); P.field.push(z, rdy('kaera'), rdy('imouto'), rdy('kyamakiri'));
+    await eat(gs, prompts, 1);
+    ok(!z.tapped && gs.getP(z, 0) === 400 && gs.getT(z, 0) === 400 && P.field.length === 3, 'Z1) 捕食してもタップしない(300/300 → 400/400)');
+    ok(gs.getActivatable(z, 0).some(a => a.id === EAT) && gs.getActivatable(z, 0).some(a => a.id === SPLIT), 'Z2) 捕食のあとも、同じターンに捕食・分裂が候補に残る');
+    await eat(gs, prompts, 1); await eat(gs, prompts, 1);
+    ok(gs.getP(z, 0) === 600 && gs.getT(z, 0) === 600 && P.field.length === 1 && !z.tapped, 'Z3) 1ターンに何度でも捕食できる(3体食べて 600/600)');
+    ok(!gs.getActivatable(z, 0).some(a => a.id === EAT), 'Z4) 食べる相手がいなくなったら候補から消える');
+    gs.startCombat(0); gs.toggleAttacker(0, 0); gs.confirmAttack(0); await settle(gs, prompts, (p) => p.type === 'block' ? { assignments: {} } : undefined);
+    ok(gs.G.players[1].life === 2000 - 600 && z.tapped, 'Z5) 捕食したターンにそのまま攻撃できる(相手LP 2000 → ' + gs.G.players[1].life + ')'); }
+  { const { gs, prompts } = setup(9); const P = gs.G.players[0]; const z = rdy('zeratine'); z.tapped = true; P.field.push(z, rdy('kaera'));
+    ok(gs.getActivatable(z, 0).some(a => a.id === EAT) && !gs.getActivatable(z, 0).some(a => a.id === SPLIT), 'Z6) タップ中でも捕食は候補に出る(分裂はタップが要るので出ない)');
+    await eat(gs, prompts, 1);
+    ok(z.tapped && gs.getP(z, 0) === 400 && P.field.length === 1, 'Z7) タップ中でも捕食できる(タップ状態はそのまま)'); }
+  { const { gs, prompts } = setup(9); const P = gs.G.players[0]; const z = rdy('zeratine'); P.field.push(z, rdy('daria'));
+    await eat(gs, prompts, 1);
+    gs.activateAbility(0, SPLIT, 0); await settle(gs, prompts);
+    ok(P.field.filter(c => c.id === 'token_zeratine_child').length === 8 && gs.avMana(0) === 6, 'Z8) 捕食(ダリア 0/500)→同じターンに分裂: 残りHP800で子供8体、応援9→6'); }
+  { const s = fs.readFileSync(path.join(ROOT, 'server/AIPlayer.js'), 'utf8');
+    ok(s.indexOf("!c.tapped && this._zEatMark !== (this.gs.G.turn + ':' + c.uid) && this.pickZeratineFood(c, false) >= 0") >= 0, 'Z9) CPU: 捕食は今まで通り、タップしていない時に1ターン1回だけ');
+    ok(def('zeratine').text.indexOf('【捕食】味方1体を生贄') >= 0 && def('zeratine').text.indexOf('【捕食】T') < 0 && def('zeratine').text.indexOf('【分裂】応援3+T') === 0, 'Z10) カードの文: 捕食からタップが消え、分裂のタップは残る'); }
+
   // ================= 配布済みアプリの表示合わせ(OLD_APP_PATCH)と、新しい client.js の一致 =================
   const client = fs.readFileSync(path.join(ROOT, 'client/client.js'), 'utf8');
   const clientV = parseInt(/var CLIENT_V = (\d+);/.exec(client)[1], 10);
@@ -215,6 +240,16 @@ const JK = 'create_token_jk';
     ok(cnt(h, 'create_token_jk') === 0 && h.indexOf('一般女子高生A') < 0 && h.indexOf(izunaBox) >= 0, 'P9) 使い切った後: 女子高生のボタンは枠ごと消える'); }
   { const h = oldAppAbilityHtml(wrap(BOX + '<b>一般女子高生A</b>' + oldBtn(0, JK, 'トークン(【応援3】)') + '</div>'), [jkCard(false, 0)], 5);
     ok(cnt(h, 'create_token_jk') === 0, 'P9b) 残り0回と渡された時も消える'); }
+  { // ゼラチネの捕食(同梱版は、タップしていない時だけ「タップ＋」と書いたボタンを出す)
+    const z = { name: '大食冠 ゼラチネ', type: 'creature', abilities: ['activated_zeratine_split', 'activated_zeratine_eat'] }, k = { name: 'パン屋の娘 カエラ', type: 'creature', abilities: ['etb_heal'] };
+    const EAT = 'activated_zeratine_eat';
+    let h = oldAppAbilityHtml(wrap(BOX + '<b>大食冠 ゼラチネ</b>' + oldBtn(0, 'activated_zeratine_split', '【分裂】応援3＋タップ＋自身を生贄') + oldBtn(0, EAT, '【捕食】タップ＋味方1体を生贄') + '</div>'), [z, k], 5);
+    ok(cnt(h, "doActivate(0,'" + EAT + "')") === 1 && h.indexOf('>' + OLD_APP_PATCH.eatLabel + '<') >= 0 && h.indexOf('【捕食】タップ') < 0 && h.indexOf('【分裂】応援3＋タップ＋自身を生贄') >= 0, 'P12) 捕食: タップしていない時はボタンの文言だけ直す(分裂はそのまま)');
+    h = oldAppAbilityHtml(wrap(''), [z, k], 5);
+    ok(cnt(h, "doActivate(0,'" + EAT + "')") === 1 && h.indexOf('大食冠 ゼラチネ') >= 0, 'P13) 捕食: タップ中で同梱版がボタンを出していない時は足す');
+    h = oldAppAbilityHtml(wrap(''), [z], 5);
+    ok(cnt(h, EAT) === 0, 'P14) 捕食: 食べる相手がいなければ足さない');
+    ok(client.indexOf("label: '" + OLD_APP_PATCH.eatLabel + "'") >= 0 && gsSrc.indexOf("label: '" + OLD_APP_PATCH.eatLabel + "'") >= 0, 'P15) 捕食のボタンの文言が、サーバー・client.js・上書きで同じ'); }
   { const h = oldAppAbilityHtml(wrap(''), [jkCard(false)], 1);
     ok(cnt(h, 'create_token_jk') === 0, 'P10) 応援1: ボタンは出ない'); }
   { const h = oldAppAbilityHtml(wrap(BOX + '<b>一般女子高生A</b>' + oldBtn(0, JK, 'トークン(【応援3】)') + '</div>' + BOX + '<b>一般女子高生A</b>' + oldBtn(1, JK, 'トークン(【応援3】)') + '</div>'), [jkCard(true), jkCard(false)], 4);

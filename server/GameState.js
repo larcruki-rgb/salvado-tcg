@@ -241,11 +241,11 @@ class GameState extends EventEmitter {
     if (c.abilities.includes('activated_maoria_flying')) abs.push({ id: 'activated_maoria_flying', label: '飛行(【応援4】)' });
     if (c.abilities.includes('activated_joe_shark')) abs.push({ id: 'activated_joe_shark', label: 'サメ魔物(【応援2】)' });
     if (c.abilities.includes('activated_joe_buff')) abs.push({ id: 'activated_joe_buff', label: '魔王・魔物+100/+100(【応援2】)' });
+    // 捕食は、食べる相手(自分以外の味方キャラ)がいる時だけ出す。2026-11-29: タップが要らなくなった(タップ中でも使える・1ターンに何度でも)
+    if (c.abilities.includes('activated_zeratine_eat') && this.G.players[pidx].field.some(f => f !== c && f.type === 'creature')) abs.push({ id: 'activated_zeratine_eat', label: '【捕食】味方1体を生贄' });
     if (!c.tapped) {
       if (c.abilities.includes('activated_zeratine_split')) abs.push({ id: 'activated_zeratine_split', label: '【分裂】応援3＋タップ＋自身を生贄' }); // 2026-10-02 オーナー変更: 分裂にはタップが必要
       if (c.abilities.includes('activated_lead_search')) abs.push({ id: 'activated_lead_search', label: 'キャラサーチ(【応援3】+T)' });
-      // 捕食は、食べる相手(自分以外の味方キャラ)がいる時だけ出す
-      if (c.abilities.includes('activated_zeratine_eat') && this.G.players[pidx].field.some(f => f !== c && f.type === 'creature')) abs.push({ id: 'activated_zeratine_eat', label: '【捕食】タップ＋味方1体を生贄' });
       // 勇者の聖剣: 割り込みとしても使える(相手の番・戦闘中も)。効果はスタックに積まず即時に解決する=聖剣の効果自体には割り込めない。対象がいる時だけ出す
       if (c.abilities.includes('activated_holy_sword') && this._holySwordActive(c) && this._holySwordTargets(pidx).length > 0) abs.push({ id: 'activated_holy_sword', label: '魔王・魔物破壊(【応援3】+T)' });
       if (c.abilities.includes('activated_lucia_breath')) abs.push({ id: 'activated_lucia_breath', label: '全体200(【応援5】+T)' });
@@ -1560,10 +1560,10 @@ class GameState extends EventEmitter {
       if (this.G.chainContext === 'attack' || this.G.chainContext === 'block') { this.offerChainAttack(opp); } else { this.offerChain('play', opp); }
       return;
     }
-    // ---- 大食冠 ゼラチネ: 捕食。対象を選ばせる(タップと生贄は回答時に払う: PROMPT_HANDLERS.zeratine_eat_target) ----
+    // ---- 大食冠 ゼラチネ: 捕食。対象を選ばせる(生贄は回答時に払う: PROMPT_HANDLERS.zeratine_eat_target)。2026-11-29: タップは不要 ----
     if (aid === 'activated_zeratine_eat') {
       let c = this.G.players[p].field[fi];
-      if (!c || c.tapped) { if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
+      if (!c) { if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
       // 生贄はコストで、効果の対象ではない。アルミホイル(効果の対象にならない)が付いていても選べる
       let targets = this.G.players[p].field.map((t, i) => ({ id: t.id, name: t.name, idx: i, power: t.power || 0, toughness: t.toughness || 0 })).filter(t => this.G.players[p].field[t.idx] !== c && this.G.players[p].field[t.idx].type === 'creature');
       if (targets.length === 0) { this.log('ゼラチネ:捕食できる味方がいない'); if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
@@ -2655,10 +2655,9 @@ const PROMPT_HANDLERS = {
     const ti = (response && Number.isInteger(response.targetIdx)) ? response.targetIdx : -1;
     const offered = Array.isArray(data.targets) && data.targets.some(t => t.idx === ti);
     const target = offered ? field[ti] : null;
-    if (!src || src.tapped || !target || target === src || target.type !== 'creature') { this.returnToChain(p); return; }
+    if (!src || !target || target === src || target.type !== 'creature') { this.returnToChain(p); return; }
     const self = this, srcUid = src.uid, tName = target.name;
     const addP = target.power || 0, addT = target.toughness || 0;
-    src.tapped = true;
     this.G.lastAction = 'P' + (p + 1) + ': ゼラチネ 捕食(' + tName + ')';
     this._executeDestroy(target, p, '生贄');
     this.G.effectStack.push({
