@@ -47,6 +47,9 @@ class GameState extends EventEmitter {
   _useCount(c, aid) { return (c && c._once && Number(c._once[aid])) || 0; }
   _onceUsed(c, aid) { return this._useCount(c, aid) >= (GameState.ABILITY_USE_LIMIT[aid] || 1); }
   _markOnce(c, aid) { c._once = c._once || {}; c._once[aid] = this._useCount(c, aid) + 1; }
+  // 回数つき(上限2以上)の能力の「あと何回」。画面のボタンに出す(女子高生A: 自分の番と相手の番を合わせて2回、が文だけでは伝わりにくいため)
+  _useLeft(c, aid) { return Math.max(0, (GameState.ABILITY_USE_LIMIT[aid] || 1) - this._useCount(c, aid)); }
+  _useLeftMap(c) { const m = {}; Object.keys(GameState.ABILITY_USE_LIMIT).forEach(a => { if (c.abilities && c.abilities.includes(a)) m[a] = this._useLeft(c, a); }); return m; }
 
   // 属性(subtype)を持つか。魔の寄生体が付いたキャラは「魔王」も持つ(2026-11。原作再現: 寄生体を付けたマオリアは魔王扱い)。
   // 十三魔王の追加カード(聖剣・ジョー・ブラックヴォルテックス号)の判定はここを通す。既存カードの判定は変えていない
@@ -230,7 +233,7 @@ class GameState extends EventEmitter {
   getActivatable(c, pidx) {
     let abs = [];
     if (c.type !== 'creature') return abs;
-    if (c.abilities.includes('create_token_jk') && !this._onceUsed(c, 'create_token_jk')) abs.push({ id: 'create_token_jk', label: 'トークン(【応援2】・1ターンに2度)' });
+    if (c.abilities.includes('create_token_jk') && !this._onceUsed(c, 'create_token_jk')) abs.push({ id: 'create_token_jk', label: 'トークン(【応援2】・あと' + this._useLeft(c, 'create_token_jk') + '回)' });
     if (c.abilities.includes('activated_reichen_heal')) abs.push({ id: 'activated_reichen_heal', label: '回復(【応援1】)' });
     if (c.abilities.includes('activated_sagi_recover')) abs.push({ id: 'activated_sagi_recover', label: '墓地回収(【応援4】)' });
     if (c.abilities.includes('activated_dansou_buff')) abs.push({ id: 'activated_dansou_buff', label: '攻撃+200(【応援3】)' });
@@ -331,7 +334,7 @@ class GameState extends EventEmitter {
     const G = this.G;
     const myP = G.players[playerIdx];
     const oppP = G.players[1 - playerIdx];
-    const addEffStats = (field, pi) => field.map(c => ({...c, effP: this.getP(c, pi), effT: this.getT(c, pi), onceUsed: c._once ? Object.keys(c._once).filter(a => this._onceUsed(c, a)) : []}));
+    const addEffStats = (field, pi) => field.map(c => ({...c, effP: this.getP(c, pi), effT: this.getT(c, pi), onceUsed: c._once ? Object.keys(c._once).filter(a => this._onceUsed(c, a)) : [], useLeft: this._useLeftMap(c)}));
     return {
       me: { hand: myP.hand, field: addEffStats(myP.field, playerIdx), mana: myP.mana, grave: myP.grave, deckCount: myP.deck.length, life: myP.life },
       opp: { handCount: oppP.hand.length, field: addEffStats(oppP.field, 1 - playerIdx), mana: oppP.mana, grave: oppP.grave, deckCount: oppP.deck.length, life: oppP.life },
@@ -1237,7 +1240,7 @@ class GameState extends EventEmitter {
     }
     { const c0 = this.G.players[p].field[fi];
       // 配布済みのアプリは回数の上限を知らず、3回目のボタンも出る。黙って無視せず、一言返す(割り込みの候補には元から出ない)
-      if (c0 && aid === 'create_token_jk' && !inChainResponse && c0.abilities.includes('create_token_jk') && this._onceUsed(c0, 'create_token_jk')) { this.toast(c0.name + ' のトークン生成は1ターンに2度まで', 'info'); return; }
+      if (c0 && aid === 'create_token_jk' && !inChainResponse && c0.abilities.includes('create_token_jk') && this._onceUsed(c0, 'create_token_jk')) { this.toast(c0.name + ' のトークン生成は2回まで(自分のターンの開始で戻る)', 'info'); return; }
       if (!c0 || !this.getActivatable(c0, p).some(a => a.id === aid)) return; } // そのクリーチャーが持つ能力だけ
     const self = this;
     const opp = p === 0 ? 1 : 0;
@@ -1615,7 +1618,8 @@ class GameState extends EventEmitter {
       return;
     }
     if (aid === 'create_token_jk') {
-      // 応援2・1ターンに2度(2026-11-29 ケーさん決定。以前は応援3・回数無制限)。回数は持ち主の次の番の開始で戻る(ルシアの竜化と同じ印)
+      // 応援2・2回まで(2026-11-29 ケーさん決定。以前は応援3・回数無制限)。回数は持ち主の次の番の開始で戻る(ルシアの竜化と同じ印)。
+      // つまり「自分の番＋相手の番で合計2回」。カードの文は「1ターンに2度」と書かず、この通りに書く(ケーさん指摘: 紛らわしい)
       let jk = this.G.players[p].field[fi];
       if (!jk || this.avMana(p) < 2 || this._onceUsed(jk, 'create_token_jk')) { this.returnToChain(p); return; }
       this.tapMana(2, p);
@@ -2077,15 +2081,15 @@ const SUPPORT_EFFECTS = {
   hikaru(c, cardName, p) {
     const self = this;
     this.G.effectStack.push({
-      player: p, cardId: c.id, description: 'ひかる → 2枚ドロー+全タップ',
+      player: p, cardId: c.id, description: 'ひかる → 2枚ドロー+視聴者全タップ',
       resolve() {
         for (let d = 0; d < 2 && self.G.players[p].deck.length > 0; d++) {
           let drawn = self.G.players[p].deck.pop(); self.G.players[p].hand.push(drawn);
           self.log('ひかる:' + drawn.name + 'ドロー');
         }
-        self.G.players[p].field.forEach(f => { f.tapped = true; });
+        // 2026-11-29: タップするのは視聴者だけ(以前は投稿キャラも全部タップしていた)
         self.G.players[p].mana.forEach(m => { m.manaTapped = true; });
-        return 'ひかる: 2枚ドロー → 全タップ';
+        return 'ひかる: 2枚ドロー → 視聴者全タップ';
       }
     });
     this.offerChain('play', p === 0 ? 1 : 0);

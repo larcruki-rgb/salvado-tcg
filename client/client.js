@@ -1643,7 +1643,7 @@ var CARD_FULL_TEXT = {
   'ki_no_sei': 'エンチャントされた投稿キャラはブロック時、戦闘ダメージを受けない。<br><br><span class="card-flavor">「気のせい　木の精　ウッドエレメンタル」</span>',
   'mensetsu_kan': '登場時、相手の場の<span class="keyword">主人公</span>カードを1体選んで破壊する。<br><br><span class="card-flavor">「私をフった理由を答えなさい」</span>',
   'dansou': '<span class="cost-inline">【応援3】：</span>ターン終了時まで、このカードの攻撃を<span class="keyword">+200</span>する。<br><br><span class="card-flavor">「まぁ僕は女だけどね？」</span>',
-  'jk_a': '<span class="cost-inline">【応援2】(1ターンに2度)：</span>攻撃100 HP100の女子高生トークンを1体生成する。<br><br><span class="card-flavor">「ねー、あの子も呼んでいいー？」</span>',
+  'jk_a': '<span class="cost-inline">【応援2】：</span>攻撃100 HP100の女子高生トークンを1体生成する。<br>この能力は2回まで使える。使った回数は、自分のターンの開始時に元に戻る（相手のターン中に使った分も数える）。<br><br><span class="card-flavor">「ねー、あの子も呼んでいいー？」</span>',
   'mamachari': '<span class="keyword">俊足</span>（出たターンから攻撃可能）<br><br><span class="card-flavor">「ちゃりんちゃりん！！」</span>',
   'kyamakiri': '攻撃時、ターン終了時まで攻撃を<span class="keyword">+200</span>する。<br><br><span class="card-flavor">「キャマキリィィィ！」</span>',
   'shiko_touchou': '相手の手札を全て確認する。<br><br><span class="card-flavor">「頭にアルミホイル巻かなきゃ！」</span>',
@@ -1682,7 +1682,7 @@ var CARD_FULL_TEXT = {
   'yashiro': '<span class="keyword">割り込み</span><br>LP500を支払い、カードを3枚ドローする。',
   'katorina': '攻撃200 HP200のVトークンを2体投稿する。<br><br><span class="card-flavor">「おつりーな、ごきげんよう！ばいばーい！」</span>',
   'sakamachi': 'デッキからイラストレーターのカードを3枚選択し、その内2枚を手札に加え、残り1枚をゴミ箱に捨てる。',
-  'hikaru': 'カードを2枚ドローする。その後、あなたの全てのカードをタップする。',
+  'hikaru': 'カードを2枚ドローする。その後、あなたの全ての視聴者をタップする。',
   'oyuchi': 'カードを1枚ドローする。引いたカードがイラストレーターカードだった場合、さらに1枚ドローしてもよい。',
   'nari': 'デッキの上から5枚を確認し、好きなカードを1枚手札に加えてもよい。その後デッキをシャッフルする。',
   'ai_tsubame': 'カードを3枚ドローする。ドローしたカードを相手に公開し、相手が1枚選んでゴミ箱に捨てる。<br><br><span class="card-flavor">「ハッハッハッハッ　へっへっへっへっ　ワンッ！」</span>',
@@ -1956,7 +1956,7 @@ function showAbilitySelect() {
   myState.me.field.forEach((c, i) => {
     let abilities = [];
     if (c.abilities) {
-      if (c.abilities.includes('create_token_jk') && mana >= 2 && !(c.onceUsed && c.onceUsed.indexOf('create_token_jk') >= 0)) abilities.push({ id: 'create_token_jk', label: 'トークン(【応援2】・1ターンに2度)' });
+      if (c.abilities.includes('create_token_jk') && mana >= 2 && !(c.onceUsed && c.onceUsed.indexOf('create_token_jk') >= 0)) abilities.push({ id: 'create_token_jk', label: 'トークン(【応援2】・あと' + ((c.useLeft && typeof c.useLeft.create_token_jk === 'number') ? c.useLeft.create_token_jk : 2) + '回)' });
       if (c.abilities.includes('activated_reichen_heal') && mana >= 1) abilities.push({ id: 'activated_reichen_heal', label: '回復(【応援1】)' });
       if (c.abilities.includes('activated_sagi_recover') && mana >= 4) abilities.push({ id: 'activated_sagi_recover', label: 'ゴミ箱回収(【応援4】)' });
       if (c.abilities.includes('activated_dansou_buff') && mana >= 3) abilities.push({ id: 'activated_dansou_buff', label: '攻撃+200(【応援3】)' });
@@ -2571,7 +2571,7 @@ var DECK_CARDS = [
   {id:'alminium',name:'頭にアルミホイルを巻く',cost:4,text:'効果の対象にならない',max:2},
   {id:'healthy_sleep',name:'夜しか眠れない健康的な生活',cost:1,text:'HP+300',max:4},
   {id:'suisosui',name:'水素水でナンパする男',cost:2,power:100,toughness:100,text:'登場時:全ヒロインを手札に戻す',max:2},
-  {id:'jk_a',name:'一般女子高生A',cost:2,power:100,toughness:100,text:'【応援2】(1ターンに2度):攻撃100 HP100トークン生成',max:4},
+  {id:'jk_a',name:'一般女子高生A',cost:2,power:100,toughness:100,text:'【応援2】(2回まで・自分の番の開始で回復):攻撃100 HP100トークン生成',max:4},
   {id:'mamachari',name:'ママチャリ暴走族',cost:2,power:200,toughness:100,text:'俊足',max:4},
   {id:'kyamakiri',name:'キャマキリ',cost:1,power:100,toughness:100,text:'攻撃時攻撃+' + 200 + '/HP+0',max:4},
   {id:'shiko_touchou',name:'思考盗聴された！',cost:0,text:'相手の手札を見る',max:4},
@@ -2608,7 +2608,7 @@ var DECK_CARDS = [
   {id:'salvado_cat',name:'サルベド猫',cost:5,text:'割り込み不可/クリエイター4枚サーチ→1枚捨て',max:2},
   {id:'makkinii',name:'まっきーに',cost:5,text:'クリエイター2枚捨てで無料/全体攻撃+' + 300 + ' HP+' + 300,max:2},
   {id:'sakamachi',name:'坂街透',cost:3,text:'イラストレーター3枚→2枚手札,1枚ゴミ箱',max:4},
-  {id:'hikaru',name:'ひかる',cost:2,text:'2枚ドロー→全タップ',max:4},
+  {id:'hikaru',name:'ひかる',cost:2,text:'2枚ドロー→視聴者を全タップ',max:4},
   {id:'oyuchi',name:'おゆち',cost:1,text:'1枚ドロー(イラストレーターなら+1)',max:4},
   {id:'nari',name:'NARI',cost:2,text:'デッキ上5枚から1枚手札に',max:2},
   {id:'ai_tsubame',name:'愛つばめ',cost:3,text:'3枚ドロー→相手が1枚選んで捨て',max:2},
@@ -2897,12 +2897,12 @@ var CARD_DETAILS = {
   makkinii: { name: 'まっきーに', desc: 'コスト5\nクリエイター2枚捨てで無料 / 全体攻撃+' + 300 + ' HP+' + 300 },
   sakamachi: { name: '坂街透', desc: 'コスト3\nイラストレーター3枚→2枚手札, 1枚ゴミ箱' },
   kaera: { name: 'パン屋の娘 カエラ', desc: 'コスト1 攻撃' + 100 + ' HP' + 100 + '\n登場時: LP' + 200 + '回復' },
-  jk_a: { name: '一般女子高生A', desc: 'コスト2 攻撃' + 100 + ' HP' + 100 + '\n【応援2】(1ターンに2度): 攻撃' + 100 + ' HP' + 100 + 'トークン生成' },
+  jk_a: { name: '一般女子高生A', desc: 'コスト2 攻撃' + 100 + ' HP' + 100 + '\n【応援2】(2回まで・自分の番の開始で回復): 攻撃' + 100 + ' HP' + 100 + 'トークン生成' },
   iron_boss: { name: 'Aレイスのボス', desc: 'コスト4 攻撃' + 200 + ' HP' + 300 + '\n悪全体攻撃+' + 100 + ' HP+' + 100 },
   iron_chaser: { name: 'Aレイスの追手', desc: 'コスト2 攻撃' + 100 + ' HP' + 200 + '\n攻撃時他の悪で攻撃+' + 100 },
   asaki: { name: '元掃除屋 アサキ', desc: 'コスト5 攻撃' + 400 + ' HP' + 400 + '\n油断しない\nT: 相手の手札を見る' },
   azusa: { name: '掃除屋 アズサ', desc: 'コスト5 攻撃' + 400 + ' HP' + 300 + '\n2+T: 相手の手札からランダムに1枚捨てさせる' },
-  hikaru: { name: 'ひかる', desc: 'コスト2\n2枚ドロー→全タップ' },
+  hikaru: { name: 'ひかる', desc: 'コスト2\n2枚ドロー→視聴者を全タップ' },
   oyuchi: { name: 'おゆち', desc: 'コスト1\n1枚ドロー(イラストレーターなら+1)' },
   nari: { name: 'NARI', desc: 'コスト2\nデッキ上5枚から1枚手札に' },
   ai_tsubame: { name: '愛つばめ', desc: 'コスト3\n3枚ドロー→相手が1枚選んで捨て' },

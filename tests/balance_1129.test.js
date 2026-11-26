@@ -1,4 +1,4 @@
-// 2026-11-29 の調整(サルベド猫=4枚選ぶ・2枚制限 / 一般女子高生A=応援2・1ターンに2度 / 山岩ヤシロ=割り込み)。
+// 2026-11-29 の調整(サルベド猫=4枚選ぶ・2枚制限 / 一般女子高生A=応援2・2回まで / 山岩ヤシロ=割り込み / ひかる=視聴者だけタップ)。
 // 実行: node tests/balance_1129.test.js
 const fs = require('fs'); const path = require('path'); const ROOT = path.join(__dirname, '..');
 const GameState = require(path.join(ROOT, 'server/GameState.js'));
@@ -39,16 +39,18 @@ const JK = 'create_token_jk';
   // ================= 一般女子高生A: 応援2・1ターンに2度 =================
   { const { gs } = setup(9); const jk = mc('jk_a'); jk.summonSick = false; gs.G.players[0].field.push(jk);
     ok(gs.abilityManaCost(JK) === 2, 'J1) トークン生成の応援コストは2');
+    ok(gs.getStateForPlayer(0).me.field[0].useLeft.create_token_jk === 2 && gs.getActivatable(jk, 0)[0].label === 'トークン(【応援2】・あと2回)', 'J1b) 使う前: 画面に「あと2回」が渡る');
     gs.activateAbility(0, JK, 0);
     ok(gs.avMana(0) === 7 && tokens(gs, 0) === 1, 'J2) 1回目: 応援9→7、トークン1体');
+    ok(gs.getStateForPlayer(0).me.field[0].useLeft.create_token_jk === 1 && gs.getActivatable(jk, 0)[0].label === 'トークン(【応援2】・あと1回)', 'J2b) 1回使った後: 「あと1回」');
     ok(gs.getActivatable(jk, 0).some(a => a.id === JK) && !gs.getStateForPlayer(0).me.field[0].onceUsed.includes(JK), 'J3) 1回使っただけでは使用済みにならない(候補に残る・画面にも使用済みと渡さない)');
     gs.activateAbility(0, JK, 0);
-    ok(gs.avMana(0) === 5 && tokens(gs, 0) === 2, 'J4) 2回目: 応援7→5、トークン2体');
+    ok(gs.avMana(0) === 5 && tokens(gs, 0) === 2 && gs.getStateForPlayer(0).me.field[0].useLeft.create_token_jk === 0, 'J4) 2回目: 応援7→5、トークン2体、残り0回');
     ok(!gs.getActivatable(jk, 0).some(a => a.id === JK) && gs.getStateForPlayer(0).me.field[0].onceUsed.includes(JK), 'J5) 2回使ったら使用済み(候補から外れる・画面にも渡る)');
     let toasts = []; gs.on('toast', t => toasts.push(t.msg));
     gs.activateAbility(0, JK, 0);
     ok(gs.avMana(0) === 5 && tokens(gs, 0) === 2, 'J6) 3回目を送っても何も起きない(応援も減らない)');
-    ok(toasts.some(m => m.indexOf('1ターンに2度まで') >= 0), 'J6b) 3回目には一言返す(配布済みアプリは上限を知らずにボタンを出すため)');
+    ok(toasts.some(m => m.indexOf('2回まで') >= 0), 'J6b) 3回目には一言返す(配布済みアプリは上限を知らずにボタンを出すため)');
     gs.endTurn(0); gs.startTurn(1);
     ok(!gs.getActivatable(jk, 0).some(a => a.id === JK), 'J7) 相手の番: 使用済みのまま(自分の番+相手の番で合計2回まで)');
     gs.endTurn(1); gs.startTurn(0);
@@ -152,6 +154,16 @@ const JK = 'create_token_jk';
   { const s = fs.readFileSync(path.join(ROOT, 'server/AIPlayer.js'), 'utf8');
     ok(s.indexOf("c.id !== 'yashiro' && (INSTANT_IDS.includes(c.id) || c.speed === 'instant')") >= 0 && s.indexOf("c.speed === 'instant' && c.id !== 'yashiro'") >= 0, 'Y7) CPU: ヤシロのために応援を残さない(自分の番に使う)'); }
 
+  // ================= ひかる: タップするのは視聴者だけ =================
+  { const { gs, prompts } = setup(5); const P = gs.G.players[0];
+    const a = mc('kaera'), b = mc('imouto'); a.summonSick = b.summonSick = false; a.tapped = false; b.tapped = true; P.field.push(a, b);
+    P.hand = [mc('hikaru')];
+    gs.playCard(0, 0); await settle(gs, prompts);
+    ok(P.hand.length === 2 && P.deck.length === 2, 'H1) 2枚ドロー');
+    ok(gs.avMana(0) === 0 && P.mana.every(m => m.manaTapped), 'H2) 視聴者は全部タップ');
+    ok(a.tapped === false && b.tapped === true, 'H3) 投稿キャラはタップしない(元からタップしていたものはそのまま)');
+    ok(def('hikaru').text === '2枚ドロー→視聴者を全タップ' && def('hikaru').cost === 2 && def('hikaru').speed === 'sorcery', 'H4) カードの文・コスト2・割り込み不可のまま'); }
+
   // ================= 配布済みアプリの表示合わせ(OLD_APP_PATCH)と、新しい client.js の一致 =================
   const client = fs.readFileSync(path.join(ROOT, 'client/client.js'), 'utf8');
   const clientV = parseInt(/var CLIENT_V = (\d+);/.exec(client)[1], 10);
@@ -164,7 +176,9 @@ const JK = 'create_token_jk';
     ok(m && m[1] === c.text && parseInt(m[2], 10) === c.deckMax, 'P3) デッキ編集の一覧: client.js の ' + id + ' が cards.js と同じ(' + (m ? m[1] + ' / ' + m[2] : 'なし') + ')');
   });
   const gsSrc = fs.readFileSync(path.join(ROOT, 'server/GameState.js'), 'utf8');
-  ok(client.indexOf("label: '" + OLD_APP_PATCH.jkLabel + "'") >= 0 && gsSrc.indexOf("label: '" + OLD_APP_PATCH.jkLabel + "'") >= 0 && OLD_APP_PATCH.jkCost === new GameState().abilityManaCost(JK), 'P4) 女子高生のボタンの文言とコストが、サーバー・client.js・上書きで同じ');
+  { const head = OLD_APP_PATCH.jkLabel.split('{n}')[0], tail = OLD_APP_PATCH.jkLabel.split('{n}')[1];
+    ok(head === 'トークン(【応援2】・あと' && tail === '回)' && client.indexOf("label: '" + head + "' + ") >= 0 && client.indexOf(" + '" + tail + "' });") >= 0 && gsSrc.indexOf("label: '" + head + "' + this._useLeft(c, 'create_token_jk') + '" + tail + "' }") >= 0, 'P4) 女子高生のボタンの文言(あとN回)が、サーバー・client.js・上書きで同じ形');
+    ok(OLD_APP_PATCH.jkCost === new GameState().abilityManaCost(JK) && OLD_APP_PATCH.jkLimit === GameState.ABILITY_USE_LIMIT[JK], 'P4b) 上書きのコスト・上限がサーバーと同じ'); }
   ok(/cardId === 'salvado_cat_yarakashi' \|\| cardId === 'salvado_cat'\) return 1;[\s\S]{0,200}CREATOR_IDS\.includes\(cardId\)\) return 0;/.test(client), 'P5) client.js: サルベド猫はレア(クリエイターの判定より先)');
   ok(client.indexOf("(need - 1) + '枚手札・1枚ゴミ箱") >= 0, 'P6) client.js: 猫の選択画面の見出しは「選ぶ枚数-1 枚手札」');
 
@@ -172,20 +186,23 @@ const JK = 'create_token_jk';
   const BOX = '<div style="background:#2c2c3a;padding:8px;border:1px solid #8a7d5a;border-radius:6px;min-width:100px;text-align:center;">';
   const oldBtn = (i, aid, label) => '<br><button style="margin:2px;padding:2px 6px;font-size:10px;" onclick="closeModal();doActivate(' + i + ',\'' + aid + '\')">' + label + '</button>';
   const wrap = inner => '<h3>能力起動</h3><div class="modal-cards">' + inner + '</div><button onclick="closeModal()">戻る</button>';
-  const jkCard = used => ({ name: '一般女子高生A', abilities: ['create_token_jk'], onceUsed: used ? ['create_token_jk'] : [] });
+  const jkCard = (used, left) => ({ name: '一般女子高生A', abilities: ['create_token_jk'], onceUsed: used ? ['create_token_jk'] : [], useLeft: left === undefined ? undefined : { create_token_jk: left } });
+  const L = n => OLD_APP_PATCH.jkLabel.replace('{n}', n);
   const izuna = { name: '魔法使い イズナ', abilities: ['flying', 'activated_izuna'], onceUsed: [] };
   const izunaBox = BOX + '<b>魔法使い イズナ</b>' + oldBtn(0, 'activated_izuna', 'ダメージ(【応援2】+T)') + '</div>';
   const cnt = (h, sub) => h.split(sub).length - 1;
   { // 応援3以上: 同梱版は「応援3」と書いたボタンを出している → 新しい文言の1つに置き換わる
     const h = oldAppAbilityHtml(wrap(izunaBox + BOX + '<b>一般女子高生A</b>' + oldBtn(1, JK, 'トークン(【応援3】)') + '</div>'), [izuna, jkCard(false)], 5);
-    ok(cnt(h, "doActivate(1,'create_token_jk')") === 1 && h.indexOf('【応援3】') < 0 && h.indexOf(OLD_APP_PATCH.jkLabel) >= 0, 'P7) 応援5: ボタンは1つ、文言は応援2・1ターンに2度');
+    ok(cnt(h, "doActivate(1,'create_token_jk')") === 1 && h.indexOf('【応援3】') < 0 && h.indexOf(L(2)) >= 0, 'P7) 応援5: ボタンは1つ、文言は「応援2・あと2回」(残り回数が状態に無ければ上限)');
     ok(h.indexOf(izunaBox) >= 0 && h.slice(-('</div><button onclick="closeModal()">戻る</button>').length) === '</div><button onclick="closeModal()">戻る</button>', 'P7b) ほかのカードのボタンと「戻る」はそのまま'); }
   { // 応援ちょうど2: 同梱版はボタンを出さない → 足す
-    const h = oldAppAbilityHtml(wrap(izunaBox), [izuna, jkCard(false)], 2);
-    ok(cnt(h, "doActivate(1,'create_token_jk')") === 1 && h.indexOf(OLD_APP_PATCH.jkLabel) >= 0, 'P8) 応援2: 同梱版が出さなかったボタンを足す');
+    const h = oldAppAbilityHtml(wrap(izunaBox), [izuna, jkCard(false, 1)], 2);
+    ok(cnt(h, "doActivate(1,'create_token_jk')") === 1 && h.indexOf(L(1)) >= 0, 'P8) 応援2: 同梱版が出さなかったボタンを足す(1回使った後なら「あと1回」)');
     ok(h.indexOf(izunaBox) < h.indexOf("doActivate(1,'create_token_jk')") && h.indexOf("doActivate(1,'create_token_jk')") < h.lastIndexOf('戻る'), 'P8b) 足す場所はカードの並びの中(「戻る」より前)'); }
   { const h = oldAppAbilityHtml(wrap(izunaBox + BOX + '<b>一般女子高生A</b>' + oldBtn(1, JK, 'トークン(【応援3】)') + '</div>'), [izuna, jkCard(true)], 5);
     ok(cnt(h, 'create_token_jk') === 0 && h.indexOf('一般女子高生A') < 0 && h.indexOf(izunaBox) >= 0, 'P9) 使い切った後: 女子高生のボタンは枠ごと消える'); }
+  { const h = oldAppAbilityHtml(wrap(BOX + '<b>一般女子高生A</b>' + oldBtn(0, JK, 'トークン(【応援3】)') + '</div>'), [jkCard(false, 0)], 5);
+    ok(cnt(h, 'create_token_jk') === 0, 'P9b) 残り0回と渡された時も消える'); }
   { const h = oldAppAbilityHtml(wrap(''), [jkCard(false)], 1);
     ok(cnt(h, 'create_token_jk') === 0, 'P10) 応援1: ボタンは出ない'); }
   { const h = oldAppAbilityHtml(wrap(BOX + '<b>一般女子高生A</b>' + oldBtn(0, JK, 'トークン(【応援3】)') + '</div>' + BOX + '<b>一般女子高生A</b>' + oldBtn(1, JK, 'トークン(【応援3】)') + '</div>'), [jkCard(true), jkCard(false)], 4);

@@ -9,12 +9,12 @@ const CARD_DB=[
 {id:'makkinii',art:'img/makkinii.png',speed:'instant',name:'まっきーに',type:'support',subtype:['クリエイター','ディレクター'],cost:5,abilities:['buff_all'],text:'クリエイター2枚捨てで無料/全体+300/+300',copies:1},
 {id:'sakamachi',art:'img/sakamachi.png',speed:'sorcery',name:'坂街透',type:'support',subtype:['クリエイター','イラストレーター'],cost:3,abilities:['search_illustrator'],text:'イラストレーター3枚→2枚手札,1枚ゴミ箱',copies:1},
 {id:'kaera',name:'パン屋の娘 カエラ',type:'creature',subtype:['人間','一般人'],cost:1,power:100,toughness:100,abilities:['etb_heal'],text:'登場時:ライフ200点回復',copies:2},
-{id:'jk_a',art:'img/jk.png',name:'一般女子高生A',type:'creature',subtype:['人間','一般人'],cost:2,power:100,toughness:100,abilities:['create_token_jk'],text:'【応援2】(1ターンに2度):攻撃100 HP100トークン生成',copies:2},
+{id:'jk_a',art:'img/jk.png',name:'一般女子高生A',type:'creature',subtype:['人間','一般人'],cost:2,power:100,toughness:100,abilities:['create_token_jk'],text:'【応援2】(2回まで・自分の番の開始で回復):攻撃100 HP100トークン生成',copies:2},
 {id:'iron_boss',name:'Aレイスのボス',type:'creature',subtype:['人間','悪'],cost:4,power:200,toughness:300,abilities:['lord_evil'],text:'悪全体+100/+100',copies:1},
 {id:'iron_chaser',name:'Aレイスの追手',type:'creature',subtype:['人間','悪'],cost:2,power:100,toughness:200,abilities:['attack_evil_buff'],text:'攻撃時他の悪で+100/+0',copies:2},
 {id:'asaki',name:'元掃除屋 アサキ',type:'creature',subtype:['人間','暗殺者','主人公'],cost:5,power:400,toughness:400,abilities:['vigilance','activated_asaki'],text:'油断しない/T:相手の手札を見る',hero:true,copies:1},
 {id:'azusa',name:'掃除屋 アズサ',type:'creature',subtype:['人間','暗殺者','ヒロイン'],cost:5,power:400,toughness:300,abilities:['activated_azusa'],text:'2+T:相手の手札からランダムに1枚捨てさせる',heroine:true,copies:1},
-{id:'hikaru',art:'img/hikaru.png',speed:'sorcery',name:'ひかる',type:'support',subtype:['クリエイター','イラストレーター'],cost:2,abilities:['draw_tap'],text:'2枚ドロー→全タップ',copies:2},
+{id:'hikaru',art:'img/hikaru.png',speed:'sorcery',name:'ひかる',type:'support',subtype:['クリエイター','イラストレーター'],cost:2,abilities:['draw_tap'],text:'2枚ドロー→視聴者を全タップ',copies:2},
 {id:'oyuchi',art:'img/oyuchi.png',speed:'sorcery',name:'おゆち',type:'support',subtype:['クリエイター','イラストレーター'],cost:1,abilities:['draw_illustrator'],text:'1枚ドロー(イラストレーターなら+1)',copies:2},
 {id:'nari',art:'img/nari.png',speed:'sorcery',name:'NARI',type:'support',subtype:['クリエイター','イラストレーター'],cost:2,abilities:['look_five'],text:'デッキ上5枚から1枚手札に',copies:1},
 {id:'ai_tsubame',art:'img/ai_tsubame.png',speed:'sorcery',name:'愛つばめ',type:'support',subtype:['クリエイター','イラストレーター'],cost:3,abilities:['draw_give'],text:'3枚ドロー→相手が1枚選んで捨て',flavor:'ハッハッハッハッ　へっへっへっへっ　ワンッ！',copies:1},
@@ -186,22 +186,23 @@ const OLD_APP_PATCH={
   untilClientV:165, // 同梱の client.js がこの版以下の時だけ当てる(166 から中身が直っている)
   fullText:{
     salvado_cat:'このカードには割り込めない（打ち消しもできない）。<br>デッキからクリエイターカードを4枚選び、ランダムで1枚をゴミ箱に捨て、残り3枚を手札に加える。',
-    jk_a:'<span class="cost-inline">【応援2】(1ターンに2度)：</span>攻撃100 HP100の女子高生トークンを1体生成する。<br><br><span class="card-flavor">「ねー、あの子も呼んでいいー？」</span>',
-    yashiro:'<span class="keyword">割り込み</span><br>LP500を支払い、カードを3枚ドローする。'
+    jk_a:'<span class="cost-inline">【応援2】：</span>攻撃100 HP100の女子高生トークンを1体生成する。<br>この能力は2回まで使える。使った回数は、自分のターンの開始時に元に戻る（相手のターン中に使った分も数える）。<br><br><span class="card-flavor">「ねー、あの子も呼んでいいー？」</span>',
+    yashiro:'<span class="keyword">割り込み</span><br>LP500を支払い、カードを3枚ドローする。',
+    hikaru:'カードを2枚ドローする。その後、あなたの全ての視聴者をタップする。'
   },
-  deckRows:['salvado_cat','jk_a','yashiro'], // デッキ編集の一覧: text と max を CARD_DB(text / deckMax)に合わせる
+  deckRows:['salvado_cat','jk_a','yashiro','hikaru'], // デッキ編集の一覧: text と max を CARD_DB(text / deckMax)に合わせる
   rare:['salvado_cat'],                     // 2枚制限のクリエイターをレア枠にする(同梱版は「クリエイターはノーマル」と決め打ちしている)
   // モーダルの文言の置き換え [モーダルの種類, 古い文言, 新しい文言]
   modalText:[['pick','4枚選択 → 2枚手札・1枚ゴミ箱','4枚選択 → 3枚手札・1枚ゴミ箱']],
-  jkLabel:'トークン(【応援2】・1ターンに2度)', jkCost:2
+  jkLabel:'トークン(【応援2】・あと{n}回)', jkCost:2, jkLimit:2 // {n}=残り回数(サーバーの状態 useLeft。無ければ上限)
 };
-// 能力のモーダル(同梱版の showAbilitySelect が作った HTML)を、女子高生の「応援2・1ターンに2度」に合わせて直す。
+// 能力のモーダル(同梱版の showAbilitySelect が作った HTML)を、女子高生の「応援2・2回まで」に合わせて直す。
 // 同梱版は「応援3以上の時だけ、応援3と書いたボタンを出す」。応援がちょうど2の時はボタンが無いので足し、使い切った時は外す。
 // field=自分の場(サーバーから来た状態。onceUsed に使い切った能力が入る)、mana=タップしていない視聴者の数
 function oldAppAbilityHtml(h,field,mana,patch){
   try{
     var P=patch||OLD_APP_PATCH;
-    var btn=function(i){return '<br><button style="margin:2px;padding:2px 6px;font-size:10px;" onclick="closeModal();doActivate('+i+',\'create_token_jk\')">'+P.jkLabel+'</button>';};
+    var btn=function(i,left){return '<br><button style="margin:2px;padding:2px 6px;font-size:10px;" onclick="closeModal();doActivate('+i+',\'create_token_jk\')">'+P.jkLabel.replace('{n}',left)+'</button>';};
     // 1) 同梱版が出した女子高生のボタンを一度すべて外す(女子高生の能力はこれ1つなので、枠ごと消える)
     h=h.replace(/<div style="[^"]*"><b>[^<]*<\/b><br><button[^>]*doActivate\(\d+,'create_token_jk'\)[^>]*>[^<]*<\/button><\/div>/g,'');
     h=h.replace(/<br><button[^>]*doActivate\(\d+,'create_token_jk'\)[^>]*>[^<]*<\/button>/g,''); // ほかの能力と同じ枠に入っていた時
@@ -211,7 +212,9 @@ function oldAppAbilityHtml(h,field,mana,patch){
       if(!c||!c.abilities||c.abilities.indexOf('create_token_jk')<0) return;
       if(mana<P.jkCost) return;
       if(c.onceUsed&&c.onceUsed.indexOf('create_token_jk')>=0) return;
-      add+='<div style="background:#2c2c3a;padding:8px;border:1px solid #8a7d5a;border-radius:6px;min-width:100px;text-align:center;"><b>'+c.name+'</b>'+btn(i)+'</div>';
+      var left=(c.useLeft&&typeof c.useLeft.create_token_jk==='number')?c.useLeft.create_token_jk:P.jkLimit;
+      if(left<=0) return;
+      add+='<div style="background:#2c2c3a;padding:8px;border:1px solid #8a7d5a;border-radius:6px;min-width:100px;text-align:center;"><b>'+c.name+'</b>'+btn(i,left)+'</div>';
     });
     if(add){
       var tail='</div><button onclick="closeModal()">戻る</button>';
