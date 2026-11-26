@@ -151,6 +151,18 @@ const JK = 'create_token_jk';
     gs.playCard(1, 0);
     const seen = await settle(gs, prompts);
     ok(!seen.some(x => x.seat === 0 && x.type === 'chain' && (x.data.supports || []).some(s => s.id === 'yashiro')), 'Y6) 応援が足りない時は候補に出ない'); }
+  { // 相手が攻撃してきた時の割り込みでも使えて、戦闘がそのまま最後まで進む
+    const { gs, prompts } = setup(9); const P = gs.G.players[0];
+    P.hand = [mc('yashiro')]; gs.G.cp = 1;
+    const atk = mc('mamachari'); atk.summonSick = false; atk.tapped = false; gs.G.players[1].field.push(atk);
+    gs.startCombat(1); gs.toggleAttacker(1, 0); gs.confirmAttack(1);
+    let used = false;
+    const seen = await settle(gs, prompts, (p, s) => {
+      if (p.type === 'block') return { assignments: {} };
+      if (s === 0 && p.type === 'chain_attack' && !used) { const sup = (p.data.supports || []).find(x => x.id === 'yashiro'); if (sup) { used = true; return { action: 'playSupport', idx: sup.idx }; } }
+      return undefined; });
+    ok(used && P.hand.length === 3, 'Y8) 攻撃への割り込みでも使える(3枚ドロー)');
+    ok(P.life === 2000 - 500 - 200 && !gs.pendingPrompt[0] && !gs.pendingPrompt[1] && gs.G.chainDepth === 0 && gs.G.phase !== 'attack' && gs.G.phase !== 'block', 'Y9) そのあと戦闘が最後まで進む: LP 2000-500(ヤシロ)-200(素通りの攻撃)=' + P.life + ' / フェイズ ' + gs.G.phase); }
   { const s = fs.readFileSync(path.join(ROOT, 'server/AIPlayer.js'), 'utf8');
     ok(s.indexOf("c.id !== 'yashiro' && (INSTANT_IDS.includes(c.id) || c.speed === 'instant')") >= 0 && s.indexOf("c.speed === 'instant' && c.id !== 'yashiro'") >= 0, 'Y7) CPU: ヤシロのために応援を残さない(自分の番に使う)'); }
 
