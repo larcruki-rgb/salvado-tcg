@@ -43,8 +43,10 @@ class GameState extends EventEmitter {
   // 一時強化(tempBuff)が消えるのも同じ untapAll なので、「強化が残っている間は重ねられない」＝ +300 が二重に乗ることはない
   // (番ごとに印を切ると、自分の番に使った強化が相手の番にも残っているため、相手の番にもう一度使って +600 になる。Codex 指摘)。
   // 場に入り直した時(_enterField)・ボスラッシュの引き継ぎでも印を消す。打ち消されても「使った」扱い(宣言時に印を付ける)
-  _onceUsed(c, aid) { return !!(c && c._once && c._once[aid]); }
-  _markOnce(c, aid) { c._once = c._once || {}; c._once[aid] = true; }
+  // 2026-11-29: 一般女子高生A のトークン生成は「1ターンに2度」。印は回数で持ち、上限(ABILITY_USE_LIMIT、無ければ1)に届いたら使用済み
+  _useCount(c, aid) { return (c && c._once && Number(c._once[aid])) || 0; }
+  _onceUsed(c, aid) { return this._useCount(c, aid) >= (GameState.ABILITY_USE_LIMIT[aid] || 1); }
+  _markOnce(c, aid) { c._once = c._once || {}; c._once[aid] = this._useCount(c, aid) + 1; }
 
   // 属性(subtype)を持つか。魔の寄生体が付いたキャラは「魔王」も持つ(2026-11。原作再現: 寄生体を付けたマオリアは魔王扱い)。
   // 十三魔王の追加カード(聖剣・ジョー・ブラックヴォルテックス号)の判定はここを通す。既存カードの判定は変えていない
@@ -228,7 +230,7 @@ class GameState extends EventEmitter {
   getActivatable(c, pidx) {
     let abs = [];
     if (c.type !== 'creature') return abs;
-    if (c.abilities.includes('create_token_jk')) abs.push({ id: 'create_token_jk', label: 'トークン(【応援3】)' });
+    if (c.abilities.includes('create_token_jk') && !this._onceUsed(c, 'create_token_jk')) abs.push({ id: 'create_token_jk', label: 'トークン(【応援2】・1ターンに2度)' });
     if (c.abilities.includes('activated_reichen_heal')) abs.push({ id: 'activated_reichen_heal', label: '回復(【応援1】)' });
     if (c.abilities.includes('activated_sagi_recover')) abs.push({ id: 'activated_sagi_recover', label: '墓地回収(【応援4】)' });
     if (c.abilities.includes('activated_dansou_buff')) abs.push({ id: 'activated_dansou_buff', label: '攻撃+200(【応援3】)' });
@@ -261,7 +263,7 @@ class GameState extends EventEmitter {
   }
 
   abilityManaCost(aid) {
-    const COSTS = { activated_izuna: 2, activated_maoria: 3, activated_maoria_flying: 4, activated_asaki: 0, activated_azusa: 2, create_token_jk: 3, activated_reichen_heal: 1, activated_reichen_dmg: 4, activated_sagi_counter: 3, activated_sagi_recover: 4, activated_dansou_buff: 3, activated_lucia_dragon: 3, activated_lucia_breath: 5, activated_kanaria_mana: 3, activated_lead_search: 3, activated_zeratine_split: 3, activated_joe_shark: 2, activated_joe_buff: 2, activated_holy_sword: 3 };
+    const COSTS = { activated_izuna: 2, activated_maoria: 3, activated_maoria_flying: 4, activated_asaki: 0, activated_azusa: 2, create_token_jk: 2, activated_reichen_heal: 1, activated_reichen_dmg: 4, activated_sagi_counter: 3, activated_sagi_recover: 4, activated_dansou_buff: 3, activated_lucia_dragon: 3, activated_lucia_breath: 5, activated_kanaria_mana: 3, activated_lead_search: 3, activated_zeratine_split: 3, activated_joe_shark: 2, activated_joe_buff: 2, activated_holy_sword: 3 };
     return COSTS[aid] || 0; // shinigami abilities cost 0 mana (life cost instead)
   }
 
@@ -329,7 +331,7 @@ class GameState extends EventEmitter {
     const G = this.G;
     const myP = G.players[playerIdx];
     const oppP = G.players[1 - playerIdx];
-    const addEffStats = (field, pi) => field.map(c => ({...c, effP: this.getP(c, pi), effT: this.getT(c, pi), onceUsed: c._once ? Object.keys(c._once).filter(a => c._once[a]) : []}));
+    const addEffStats = (field, pi) => field.map(c => ({...c, effP: this.getP(c, pi), effT: this.getT(c, pi), onceUsed: c._once ? Object.keys(c._once).filter(a => this._onceUsed(c, a)) : []}));
     return {
       me: { hand: myP.hand, field: addEffStats(myP.field, playerIdx), mana: myP.mana, grave: myP.grave, deckCount: myP.deck.length, life: myP.life },
       opp: { handCount: oppP.hand.length, field: addEffStats(oppP.field, 1 - playerIdx), mana: oppP.mana, grave: oppP.grave, deckCount: oppP.deck.length, life: oppP.life },
@@ -1234,6 +1236,8 @@ class GameState extends EventEmitter {
       if (p !== this.me()) return;
     }
     { const c0 = this.G.players[p].field[fi];
+      // 配布済みのアプリは回数の上限を知らず、3回目のボタンも出る。黙って無視せず、一言返す(割り込みの候補には元から出ない)
+      if (c0 && aid === 'create_token_jk' && !inChainResponse && c0.abilities.includes('create_token_jk') && this._onceUsed(c0, 'create_token_jk')) { this.toast(c0.name + ' のトークン生成は1ターンに2度まで', 'info'); return; }
       if (!c0 || !this.getActivatable(c0, p).some(a => a.id === aid)) return; } // そのクリーチャーが持つ能力だけ
     const self = this;
     const opp = p === 0 ? 1 : 0;
@@ -1611,8 +1615,11 @@ class GameState extends EventEmitter {
       return;
     }
     if (aid === 'create_token_jk') {
-      if (this.avMana(p) < 3) { this.returnToChain(p); return; }
-      this.tapMana(3, p);
+      // 応援2・1ターンに2度(2026-11-29 ケーさん決定。以前は応援3・回数無制限)。回数は持ち主の次の番の開始で戻る(ルシアの竜化と同じ印)
+      let jk = this.G.players[p].field[fi];
+      if (!jk || this.avMana(p) < 2 || this._onceUsed(jk, 'create_token_jk')) { this.returnToChain(p); return; }
+      this.tapMana(2, p);
+      this._markOnce(jk, 'create_token_jk');
       let self = this, pp = p;
       this.G.effectStack.push({
         player: pp, cardId: 'jk_a', description: '女子高生A → トークン(100/100)生成', isActivated: true,
@@ -2172,12 +2179,12 @@ const SUPPORT_EFFECTS = {
     const self = this;
     let creators = this.G.players[p].deck.filter(d => d.subtype && d.subtype.some(s => ['クリエイター','管理者','ディレクター','ライター','イラストレーター','声優'].includes(s)));
     if (creators.length === 0) { this.log('サルベド猫:対象なし'); this.broadcastState(); return; }
-    if (creators.length <= 3) {
+    if (creators.length <= 4) {
       this._resolveSalvadoCatPicked(p, creators);
       this.broadcastState();
       return;
     }
-    this.prompt(p, 'salvado_cat_pick', { cards: creators.map((c, i) => ({ name: c.name, cost: c.cost, idx: i })), needSelect: 3 });
+    this.prompt(p, 'salvado_cat_pick', { cards: creators.map((c, i) => ({ name: c.name, cost: c.cost, idx: i })), needSelect: 4 });
   },
 
   gomo(c, cardName, p) {
@@ -2364,7 +2371,8 @@ const SUPPORT_EFFECTS = {
         return '山岩ヤシロ: LP500支払い → 3枚ドロー';
       }
     });
-    this.offerChain('play', opp);
+    // 2026-11-29: 割り込みで使えるようにした(戦闘中の割り込みから使った時は、戦闘のチェーンへ戻す)
+    if (this.G.chainContext === 'attack' || this.G.chainContext === 'block') { this.offerChainAttack(opp); } else { this.offerChain('play', opp); }
   }
 };
 
@@ -2938,12 +2946,26 @@ const PROMPT_HANDLERS = {
     this.returnToChain(playerIdx);
   },
 
-  salvado_cat_pick(playerIdx, response) {
-    // response.selected = 選んだ3枚のインデックス配列
-    if (response.selected && response.selected.length > 0) {
+  salvado_cat_pick(playerIdx, response, pending) {
+    // response.selected = 選んだ4枚のインデックス配列(2026-11-29: 3枚→4枚。1枚がランダムでゴミ箱、残りが手札)
+    if (Array.isArray(response.selected) && response.selected.length > 0) {
       let creators = this.G.players[playerIdx].deck.filter(d => d.subtype && d.subtype.some(s => ['クリエイター','管理者','ディレクター','ライター','イラストレーター','声優'].includes(s)));
-      let picked = response.selected.map(i => creators[i]).filter(Boolean);
-      if (picked.length > 0) this._resolveSalvadoCatPicked(playerIdx, picked);
+      // 受け付けるのは「候補の中の番号・重複なし・ちょうど4枚(候補が4枚未満ならその枚数)」だけ。
+      // 送られた番号をそのまま使うと、同じ札の二重取り・5枚以上の取得ができる。少ない枚数も通さない
+      // (1枚だけ選ぶと、その1枚が必ずゴミ箱へ行く＝ランダムのはずの捨て札を選べてしまう。Codex 指摘)
+      const need = Math.min(4, creators.length);
+      const sel = response.selected;
+      const valid = sel.length === need && sel.every((v, i) => Number.isInteger(v) && v >= 0 && v < creators.length && sel.indexOf(v) === i);
+      if (!valid) {
+        // 質問を出し直す(消したままだと、選択待ちのまま質問が無い状態になる)。答えなければ質問の時間切れが効く。
+        // 出し直しのたびに制限時間が延びるので、3回受理できなければその席の負け(クリエイター捨ての選択と同じ扱い)
+        pending._errors = (pending._errors || 0) + 1;
+        if (pending._errors >= 3) { this.log('P' + (playerIdx + 1) + ' の選択を受理できなかったため終了'); this._terminate(playerIdx, 'prompt_timeout'); return; }
+        this.prompt(playerIdx, 'salvado_cat_pick', pending.data);
+        if (this.pendingPrompt[playerIdx]) this.pendingPrompt[playerIdx]._errors = pending._errors;
+        return;
+      }
+      this._resolveSalvadoCatPicked(playerIdx, sel.map(i => creators[i]));
     }
     let dk = this.G.players[playerIdx].deck;
     for (let j = dk.length - 1; j > 0; j--) { let k = Math.floor(Math.random() * (j + 1)); [dk[j], dk[k]] = [dk[k], dk[j]]; }
@@ -2952,6 +2974,8 @@ const PROMPT_HANDLERS = {
 };
 
 GameState.DECKOUT_LP = 200;
+// 回数制限つきの能力の上限(書いていない能力は1回)。印は持ち主の次の番の開始(untapAll)で消える
+GameState.ABILITY_USE_LIMIT = { create_token_jk: 2 };
 // ボスラッシュで手札をシャッフルし直す WAVE(0始まりの stage で判定): WAVE 10, 15, 20, …
 GameState.bossRushHandResetAt = (stage) => ((stage + 1) >= 10 && (stage + 1) % 5 === 0); // デッキ切れで引けない時に減る LP(自分の番の最初・1回につき)
 module.exports = GameState;

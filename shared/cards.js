@@ -5,11 +5,11 @@ const CARD_DB=[
 {id:'izuna',art:'img/izuna.png',name:'魔法使い イズナ',type:'creature',subtype:['人間','魔法使い'],cost:3,power:300,toughness:100,abilities:['flying','activated_izuna'],text:'飛行/【応援2】+T:200点ダメージ',copies:1},
 {id:'miiko',art:'img/miiko.png',name:'僧侶 ミーコ',type:'creature',subtype:['人間','僧侶'],cost:3,power:0,toughness:300,abilities:['regen_miiko'],text:'味方破壊時【応援2】蘇生',copies:2},
 {id:'parasite',art:'img/parasite.png',name:'魔の寄生体',type:'enchantment',subtype:['エンチャント'],cost:4,abilities:['parasite'],text:'+200/+200,魔王属性付与,【応援1】蘇生,魔物生成,ライフロス',copies:1},
-{id:'salvado_cat',art:'img/salvado_cat.png',speed:'sorcery',name:'サルベド猫',type:'support',subtype:['クリエイター','管理者'],cost:5,abilities:['search_creator'],text:'割り込み不可/クリエイター3枚サーチ→1枚捨て',copies:1},
+{id:'salvado_cat',art:'img/salvado_cat.png',speed:'sorcery',name:'サルベド猫',type:'support',subtype:['クリエイター','管理者'],cost:5,abilities:['search_creator'],text:'割り込み不可/クリエイター4枚サーチ→1枚捨て',copies:1},
 {id:'makkinii',art:'img/makkinii.png',speed:'instant',name:'まっきーに',type:'support',subtype:['クリエイター','ディレクター'],cost:5,abilities:['buff_all'],text:'クリエイター2枚捨てで無料/全体+300/+300',copies:1},
 {id:'sakamachi',art:'img/sakamachi.png',speed:'sorcery',name:'坂街透',type:'support',subtype:['クリエイター','イラストレーター'],cost:3,abilities:['search_illustrator'],text:'イラストレーター3枚→2枚手札,1枚ゴミ箱',copies:1},
 {id:'kaera',name:'パン屋の娘 カエラ',type:'creature',subtype:['人間','一般人'],cost:1,power:100,toughness:100,abilities:['etb_heal'],text:'登場時:ライフ200点回復',copies:2},
-{id:'jk_a',art:'img/jk.png',name:'一般女子高生A',type:'creature',subtype:['人間','一般人'],cost:2,power:100,toughness:100,abilities:['create_token_jk'],text:'【応援3】:攻撃100 HP100トークン生成',copies:2},
+{id:'jk_a',art:'img/jk.png',name:'一般女子高生A',type:'creature',subtype:['人間','一般人'],cost:2,power:100,toughness:100,abilities:['create_token_jk'],text:'【応援2】(1ターンに2度):攻撃100 HP100トークン生成',copies:2},
 {id:'iron_boss',name:'Aレイスのボス',type:'creature',subtype:['人間','悪'],cost:4,power:200,toughness:300,abilities:['lord_evil'],text:'悪全体+100/+100',copies:1},
 {id:'iron_chaser',name:'Aレイスの追手',type:'creature',subtype:['人間','悪'],cost:2,power:100,toughness:200,abilities:['attack_evil_buff'],text:'攻撃時他の悪で+100/+0',copies:2},
 {id:'asaki',name:'元掃除屋 アサキ',type:'creature',subtype:['人間','暗殺者','主人公'],cost:5,power:400,toughness:400,abilities:['vigilance','activated_asaki'],text:'油断しない/T:相手の手札を見る',hero:true,copies:1},
@@ -54,7 +54,7 @@ const CARD_DB=[
 {id:'dansou',art:'img/dansou.png',name:'男装系ヒロイン',type:'creature',subtype:['人間'],cost:3,power:100,toughness:300,abilities:['activated_dansou_buff'],text:'【応援3】:攻撃+200',flavor:'まぁ僕は女だけどね？',copies:2},
 {id:'alminium',art:'img/alminium.png',name:'頭にアルミホイルを巻く',type:'enchantment',subtype:['エンチャント'],cost:4,abilities:['untargetable'],text:'効果の対象にならない',flavor:'これで電波は遮断できる……！',copies:2},
 {id:'healthy_sleep',art:'img/healthy_sleep.png',name:'夜しか眠れない健康的な生活',type:'enchantment',subtype:['エンチャント'],cost:1,abilities:['healthy_sleep'],text:'HP+300',flavor:'すごく健康的だ…',copies:2},
-{id:'yashiro',art:'img/yashiro.png',speed:'sorcery',name:'山岩ヤシロ',type:'support',subtype:['クリエイター','イラストレーター'],cost:4,abilities:['draw_life'],text:'LP500支払い/3枚ドロー',copies:2},
+{id:'yashiro',art:'img/yashiro.png',speed:'instant',name:'山岩ヤシロ',type:'support',subtype:['クリエイター','イラストレーター'],cost:4,abilities:['draw_life'],text:'割り込み/LP500支払い/3枚ドロー',copies:2},
 {id:'yuri',art:'img/yuri.png',name:'アンドロイド ユリ',type:'creature',subtype:['人間','アンドロイド','ヒロイン'],cost:3,power:200,toughness:200,abilities:['enchant_boost'],text:'エンチャント1つにつき+100/+100',flavor:'ほら見てください。手首の関節を回転させられるんです',heroine:true,copies:1},
 {id:'smasher',art:'img/smasher.png',name:'戦術兵器スマッシャー',type:'enchantment',subtype:['エンチャント'],cost:3,abilities:['smasher'],text:'+100/+100,俊足/ユリ装備時:+200/+200,俊足,飛行',flavor:'私専用に作られた戦闘用外部ユニット――識別名はスマッシャー',copies:1},
 {id:'douga_fukugen',art:'img/douga_fukugen.png',speed:'instant',name:'動画復元',type:'support',subtype:['規約'],cost:5,abilities:['grave_play'],text:'割り込み/ゴミ箱から投稿キャラ1体無料投稿',copies:2},
@@ -82,14 +82,15 @@ const CARD_DB=[
 // copies(既定デッキに入れる枚数)とは別物。新しいカードは定義に deckMax を直接書く
 const DECK_MAX={
   '99wari':1,sagi:1,shinigami:1,
-  kanaria:2,alminium:2,suisosui:2,maoria:2,tomo:2,asaki:2,azusa:2,jun:2,ark:2,milia:2,reichen:2,yuri:2,smasher:2,lucia:2,makkinii:2,nari:2,ai_tsubame:2,salvado_cat_yarakashi:2,channel_sakujo:2,impression_seigen:2,
-  seitokaichou:4,osananajimi:4,onna_joushi:4,imouto:4,mensetsu_kan:4,dansou:4,ki_no_sei:4,healthy_sleep:4,jk_a:4,mamachari:4,kyamakiri:4,shiko_touchou:4,kanwa_kyuudai:4,izuna:4,miiko:4,parasite:4,kaera:4,iron_chaser:4,iron_boss:4,daria:4,rena:4,salvado_cat:4,sakamachi:4,hikaru:4,oyuchi:4,gomo:4,katorina:4,nanase:4,yashiro:4,akapo:4,komi:4,ichiko:4,seishun_kiben:4,douga_sakujo:4,shueki_teishi:4,kikaku_botsu:4,douga_henshuu:4,super_chat:4,douga_fukugen:4,
+  kanaria:2,alminium:2,suisosui:2,maoria:2,tomo:2,asaki:2,azusa:2,jun:2,ark:2,milia:2,reichen:2,yuri:2,smasher:2,lucia:2,makkinii:2,nari:2,ai_tsubame:2,salvado_cat_yarakashi:2,salvado_cat:2,channel_sakujo:2,impression_seigen:2,
+  seitokaichou:4,osananajimi:4,onna_joushi:4,imouto:4,mensetsu_kan:4,dansou:4,ki_no_sei:4,healthy_sleep:4,jk_a:4,mamachari:4,kyamakiri:4,shiko_touchou:4,kanwa_kyuudai:4,izuna:4,miiko:4,parasite:4,kaera:4,iron_chaser:4,iron_boss:4,daria:4,rena:4,sakamachi:4,hikaru:4,oyuchi:4,gomo:4,katorina:4,nanase:4,yashiro:4,akapo:4,komi:4,ichiko:4,seishun_kiben:4,douga_sakujo:4,shueki_teishi:4,kikaku_botsu:4,douga_henshuu:4,super_chat:4,douga_fukugen:4,
 };
 CARD_DB.forEach(c=>{ if(c.deckMax===undefined) c.deckMax=DECK_MAX[c.id]; });
 // 公開前は旧上限を使うカード(2026-11-15 の更新でサギ・死神少女を 2枚→1枚に)。
 // 鍵は公開グループ名(release.js の groups)。そのグループが非公開の間だけ、サーバーの検証はここの枚数を上限にする(古いアプリの人が急に弾かれないように)。
 // 公開後は不要になるので、落ち着いたらこの表ごと消してよい
-const DECK_MAX_BEFORE_RELEASE={ kawauso:{ sagi:2, shinigami:2 } };
+// 2026-11-29: サルベド猫を 4枚→2枚(レアに昇格)。十三魔王(maou13)の公開と同時に効く
+const DECK_MAX_BEFORE_RELEASE={ kawauso:{ sagi:2, shinigami:2 }, maou13:{ salvado_cat:4 } };
 
 const TOKEN_MONSTER={id:'token_monster',name:'魔物',type:'creature',subtype:['魔物'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
 const TOKEN_JK={id:'token_jk',name:'女子高生',type:'creature',subtype:['人間','一般人'],cost:0,power:100,toughness:100,abilities:[],text:'トークン',isToken:true};
@@ -175,7 +176,87 @@ if(typeof document!=='undefined'){
   try{var _tvCss=document.createElement('style');_tvCss.textContent=TOKEN_V_MINI_CSS;(document.head||document.documentElement).appendChild(_tvCss);}catch(e){}
 }
 
+// ---- 配布済みアプリの表示を、サーバー側の効果変更に合わせる(2026-11-29 の調整から) ----
+// アプリは client.js を同梱していて、拡大カードの説明文(CARD_FULL_TEXT)・デッキ編集の一覧(DECK_CARDS の text/max)・
+// レア判定(CREATOR_IDS)・能力ボタンの条件(showAbilitySelect)が中に入っている。効果だけサーバーで変えると、アプリを作り直すまで表示が古いままになる。
+// このファイルはアプリでも起動のたびにサーバーから読まれるので、ここから「同梱の版が古い時だけ」上書きする。
+// 新しい client.js には同じ内容を直接書く(tests/balance_1129.test.js が、ここの値と client.js の値が同じかを照合する)。
+// 次に効果を変える時: OLD_APP_PATCH に足し、untilClientV を「その変更を直接書いた client.js の版 - 1」にする
+const OLD_APP_PATCH={
+  untilClientV:165, // 同梱の client.js がこの版以下の時だけ当てる(166 から中身が直っている)
+  fullText:{
+    salvado_cat:'このカードには割り込めない（打ち消しもできない）。<br>デッキからクリエイターカードを4枚選び、ランダムで1枚をゴミ箱に捨て、残り3枚を手札に加える。',
+    jk_a:'<span class="cost-inline">【応援2】(1ターンに2度)：</span>攻撃100 HP100の女子高生トークンを1体生成する。<br><br><span class="card-flavor">「ねー、あの子も呼んでいいー？」</span>',
+    yashiro:'<span class="keyword">割り込み</span><br>LP500を支払い、カードを3枚ドローする。'
+  },
+  deckRows:['salvado_cat','jk_a','yashiro'], // デッキ編集の一覧: text と max を CARD_DB(text / deckMax)に合わせる
+  rare:['salvado_cat'],                     // 2枚制限のクリエイターをレア枠にする(同梱版は「クリエイターはノーマル」と決め打ちしている)
+  // モーダルの文言の置き換え [モーダルの種類, 古い文言, 新しい文言]
+  modalText:[['pick','4枚選択 → 2枚手札・1枚ゴミ箱','4枚選択 → 3枚手札・1枚ゴミ箱']],
+  jkLabel:'トークン(【応援2】・1ターンに2度)', jkCost:2
+};
+// 能力のモーダル(同梱版の showAbilitySelect が作った HTML)を、女子高生の「応援2・1ターンに2度」に合わせて直す。
+// 同梱版は「応援3以上の時だけ、応援3と書いたボタンを出す」。応援がちょうど2の時はボタンが無いので足し、使い切った時は外す。
+// field=自分の場(サーバーから来た状態。onceUsed に使い切った能力が入る)、mana=タップしていない視聴者の数
+function oldAppAbilityHtml(h,field,mana,patch){
+  try{
+    var P=patch||OLD_APP_PATCH;
+    var btn=function(i){return '<br><button style="margin:2px;padding:2px 6px;font-size:10px;" onclick="closeModal();doActivate('+i+',\'create_token_jk\')">'+P.jkLabel+'</button>';};
+    // 1) 同梱版が出した女子高生のボタンを一度すべて外す(女子高生の能力はこれ1つなので、枠ごと消える)
+    h=h.replace(/<div style="[^"]*"><b>[^<]*<\/b><br><button[^>]*doActivate\(\d+,'create_token_jk'\)[^>]*>[^<]*<\/button><\/div>/g,'');
+    h=h.replace(/<br><button[^>]*doActivate\(\d+,'create_token_jk'\)[^>]*>[^<]*<\/button>/g,''); // ほかの能力と同じ枠に入っていた時
+    // 2) 使える女子高生の分だけ、新しい条件(応援2以上・使い切っていない)で足す
+    var add='';
+    (field||[]).forEach(function(c,i){
+      if(!c||!c.abilities||c.abilities.indexOf('create_token_jk')<0) return;
+      if(mana<P.jkCost) return;
+      if(c.onceUsed&&c.onceUsed.indexOf('create_token_jk')>=0) return;
+      add+='<div style="background:#2c2c3a;padding:8px;border:1px solid #8a7d5a;border-radius:6px;min-width:100px;text-align:center;"><b>'+c.name+'</b>'+btn(i)+'</div>';
+    });
+    if(add){
+      var tail='</div><button onclick="closeModal()">戻る</button>';
+      var at=h.lastIndexOf(tail);
+      h=at>=0?h.slice(0,at)+add+h.slice(at):h+add;
+    }
+  }catch(e){}
+  return h;
+}
+function applyOldAppPatch(){
+  try{
+    var P=OLD_APP_PATCH;
+    if(typeof CLIENT_V==='undefined'||CLIENT_V>P.untilClientV) return false;
+    if(typeof CARD_FULL_TEXT!=='undefined') Object.keys(P.fullText).forEach(function(id){CARD_FULL_TEXT[id]=P.fullText[id];});
+    if(typeof DECK_CARDS!=='undefined') P.deckRows.forEach(function(id){
+      var row=DECK_CARDS.find(function(d){return d.id===id;}),c=CARD_DB.find(function(d){return d.id===id;});
+      if(row&&c){row.text=c.text;row.max=c.deckMax;}
+    });
+    if(typeof CREATOR_IDS!=='undefined') P.rare.forEach(function(id){var k=CREATOR_IDS.indexOf(id);if(k>=0)CREATOR_IDS.splice(k,1);});
+    if(typeof showModal==='function'&&!showModal._oldAppPatched){
+      var orig=showModal;
+      var wrapped=function(h,mode){
+        try{
+          if(typeof h==='string'){
+            P.modalText.forEach(function(r){if(mode===r[0]&&h.indexOf(r[1])>=0)h=h.split(r[1]).join(r[2]);});
+            if(mode==='ability'&&typeof myState!=='undefined'&&myState&&myState.me){
+              h=oldAppAbilityHtml(h,myState.me.field,myState.me.mana.filter(function(m){return !m.manaTapped;}).length,P);
+            }
+          }
+        }catch(e){}
+        return orig.apply(this,arguments.length>1?[h,mode]:[h]);
+      };
+      wrapped._oldAppPatched=true;
+      showModal=wrapped;
+    }
+    if(typeof renderDeckEditor==='function'){try{renderDeckEditor();}catch(e){}}
+    return true;
+  }catch(e){return false;}
+}
+// client.js はこのファイルより後に読まれるので、ページの読み込みが終わってから当てる
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyOldAppPatch); else applyOldAppPatch();
+}
+
 // Node.js用エクスポート（ブラウザでは無視される）
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_MINI_CSS,TOKEN_V_VIEWS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
+  module.exports={OLD_APP_PATCH,oldAppAbilityHtml,CARD_DB,TOKEN_MONSTER,TOKEN_JK,TOKEN_V,TOKEN_V_ARTS,TOKEN_V_MINI_CSS,TOKEN_V_VIEWS,TOKEN_ZERATINE_CHILD,TOKEN_DAISUKE,TOKEN_KAWAUSO,TOKEN_SHARK,STARTER_DECKS,DECK_MAX_BEFORE_RELEASE,cardArt,makeCard,buildDeck,newUid};
 }

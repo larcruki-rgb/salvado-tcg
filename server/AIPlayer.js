@@ -100,7 +100,8 @@ class AIPlayer {
   }
 
   hasInstantInHand() {
-    return this.me().hand.some(c => INSTANT_IDS.includes(c.id) || c.speed === 'instant');
+    // ヤシロは割り込みで使えるが、CPUは自分の番にしか使わない(引くために応援を残させない)
+    return this.me().hand.some(c => c.id !== 'yashiro' && (INSTANT_IDS.includes(c.id) || c.speed === 'instant'));
   }
 
   // ====== メインフェイズ ======
@@ -122,7 +123,7 @@ class AIPlayer {
     let reserveMana = 0;
     if (hasInstant && myField.length >= 2) {
       if (hand.some(c => c.id === 'douga_sakujo')) reserveMana = 3;
-      else if (hand.some(c => c.speed === 'instant')) reserveMana = 2;
+      else if (hand.some(c => c.speed === 'instant' && c.id !== 'yashiro')) reserveMana = 2;
     }
     if (this.me().field.some(c => c.id === 'miiko') || this.me().field.some(c => c.enchantments && c.enchantments.some(e => e.id === 'parasite')))
       reserveMana = Math.max(reserveMana, 2);
@@ -404,7 +405,7 @@ class AIPlayer {
         }
       }
       // JKトークン生成
-      if (c.abilities.includes('create_token_jk') && usableMana >= 3) {
+      if (c.abilities.includes('create_token_jk') && usableMana >= 2 && !this.gs._onceUsed(c, 'create_token_jk')) {
         this.send('activateAbility', { fi, aid: 'create_token_jk' }); return true;
       }
       // 男装バフ（味方2体以上）
@@ -742,7 +743,7 @@ class AIPlayer {
       case 'salvado_cat_pick':
         if (data.cards && data.cards.length > 0) {
           let sorted = [...data.cards].sort((a, b) => b.cost - a.cost);
-          this.respond({ selected: sorted.slice(0, 3).map(c => c.idx) });
+          this.respond({ selected: sorted.slice(0, data.needSelect || 3).map(c => c.idx) });
         } break;
       case 'discard_one':
         if (data.cards && data.cards.length > 0) {
