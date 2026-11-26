@@ -62,7 +62,7 @@ const CARD_DB=[
 {id:'rena',art:'img/rena.png',artStyle:'object-position:center 15%;',name:'地縛霊 レナ',type:'enchantment',subtype:['エンチャント'],cost:3,abilities:['rena_flying','rena_regen'],text:'飛行/【応援3】蘇生',copies:2},
 {id:'suisosui',art:'img/suisosui.png',name:'水素水でナンパする男',type:'creature',subtype:['人間','一般人'],cost:2,power:100,toughness:100,abilities:['etb_bounce_heroine'],text:'登場時:全ヒロインを手札に戻す',flavor:'水素水の美味しいお店行かない？',copies:2},
 // ---- 2026-10 追加(クエスト報酬)。copies を書かない＝既定デッキ・CPUの山札(buildDeck(null))に入らない ----
-{id:'zeratine',art:'img/zeratine.png',artStyle:'object-position:center 20%;',name:'大食冠 ゼラチネ',type:'creature',subtype:['魔王','13魔王','ヒロイン'],cost:6,power:300,toughness:300,abilities:['activated_zeratine_split','activated_zeratine_eat'],text:'【分裂】応援3+T+自身を生贄:残りHP÷100体のゼラチネ子供(100/100)を出す(最大10体)/【捕食】味方1体を生贄:その元の攻撃・HP分 永続強化',flavor:'私はスライムだぞ？',heroine:true,acquire:'quest',deckMax:2},
+{id:'zeratine',art:'img/zeratine.png',artStyle:'object-position:center 20%;',name:'大食冠 ゼラチネ',type:'creature',subtype:['魔王','13魔王','ヒロイン'],cost:6,power:300,toughness:300,abilities:['activated_zeratine_split','activated_zeratine_eat'],text:'【分裂】応援3+T+自身を生贄:残りHP÷100体のゼラチネ子供(100/100)を出す(最大10体)/【捕食】味方1体を生贄:その元の攻撃・HP分 永続強化(1回使うと次の自分の番まで不可)',flavor:'私はスライムだぞ？',heroine:true,acquire:'quest',deckMax:2},
 {id:'lead',art:'img/lead.png',artStyle:'object-position:center 30%;',name:'店主 リード',type:'creature',subtype:['料理人','主人公'],cost:2,power:100,toughness:100,abilities:['activated_lead_search'],text:'【応援3】+T:山札からキャラをランダムに1枚手札に',flavor:'はいどうぞ。サンドイッチだ',hero:true,acquire:'quest',deckMax:2},
 {id:'daisuke_dare',art:'img/daisuke_dare.png',artStyle:'object-position:62% center;',speed:'instant',name:'ダイスケ誰その男',type:'support',subtype:['サポート'],cost:2,abilities:['transform_heroes'],text:'割り込み/場の全ての主人公をダイスケ(100/100)に変える',acquire:'quest',deckMax:4},
 {id:'kawauso',release:'kawauso',acquire:'quest',art:'img/kawauso.jpg',name:'かわうそ',type:'creature',subtype:['動物'],cost:1,power:100,toughness:100,abilities:['lord_kawauso'],text:'自分のかわうそトークンの攻撃+100(重複しない)',flavor:'かわうそ',deckMax:4},
@@ -189,14 +189,14 @@ const OLD_APP_PATCH={
     jk_a:'<span class="cost-inline">【応援2】：</span>攻撃100 HP100の女子高生トークンを1体生成する。<br>この能力は2回まで使える。使った回数は、自分のターンの開始時に元に戻る（相手のターン中に使った分も数える）。<br><br><span class="card-flavor">「ねー、あの子も呼んでいいー？」</span>',
     yashiro:'<span class="keyword">割り込み</span><br>LP500を支払い、カードを3枚ドローする。',
     hikaru:'カードを2枚ドローする。その後、あなたの全ての視聴者をタップする。',
-    zeratine:'<span class="cost-inline">【分裂】応援3＋タップ：</span>このカードを生贄に捧げる。残りHP÷100体の「ゼラチネ子供」(100/100)を出す(最大10体)。<br><span class="cost-inline">【捕食】：</span>自分の他のキャラ1体を生贄に捧げる。その<span class="keyword">元の</span>攻撃・HP分、このカードを強化する(場にいる間)。<br><br><span class="card-flavor">「私はスライムだぞ？」</span>'
+    zeratine:'<span class="cost-inline">【分裂】応援3＋タップ：</span>このカードを生贄に捧げる。残りHP÷100体の「ゼラチネ子供」(100/100)を出す(最大10体)。<br><span class="cost-inline">【捕食】：</span>自分の他のキャラ1体を生贄に捧げる。その<span class="keyword">元の</span>攻撃・HP分、このカードを強化する(場にいる間)。捕食は1回使うと、次の自分のターンの開始時まで使えない。<br><br><span class="card-flavor">「私はスライムだぞ？」</span>'
   },
   deckRows:['salvado_cat','jk_a','yashiro','hikaru','zeratine'], // デッキ編集の一覧: text と max を CARD_DB(text / deckMax)に合わせる
   rare:['salvado_cat'],                     // 2枚制限のクリエイターをレア枠にする(同梱版は「クリエイターはノーマル」と決め打ちしている)
   // モーダルの文言の置き換え [モーダルの種類, 古い文言, 新しい文言]
   modalText:[['pick','4枚選択 → 2枚手札・1枚ゴミ箱','4枚選択 → 3枚手札・1枚ゴミ箱']],
   jkLabel:'トークン(【応援2】・あと{n}回)', jkCost:2, jkLimit:2, // {n}=残り回数(サーバーの状態 useLeft。無ければ上限)
-  eatLabel:'【捕食】味方1体を生贄' // ゼラチネの捕食(タップ不要になった。同梱版はタップしていない時だけ「タップ＋」と書いたボタンを出す)
+  eatLabel:'【捕食】味方1体を生贄' // ゼラチネの捕食(タップ不要・1回まで。同梱版は、タップしていない時だけ「タップ＋」と書いたボタンを、回数に関係なく出す)
 };
 // 能力のモーダル(同梱版の showAbilitySelect が作った HTML)を、女子高生の「応援2・2回まで」に合わせて直す。
 // 同梱版は「応援3以上の時だけ、応援3と書いたボタンを出す」。応援がちょうど2の時はボタンが無いので足し、使い切った時は外す。
@@ -210,10 +210,17 @@ function oldAppAbilityHtml(h,field,mana,patch){
     h=h.replace(/<br><button[^>]*doActivate\(\d+,'create_token_jk'\)[^>]*>[^<]*<\/button>/g,''); // ほかの能力と同じ枠に入っていた時
     // 2) 使える女子高生の分だけ、新しい条件(応援2以上・使い切っていない)で足す
     var add='';
-    // 3) ゼラチネの捕食: 同梱版のボタンは文言だけ直す。タップ中で同梱版がボタンを出していない時は足す(食べる相手がいる時だけ)
+    // 3) ゼラチネの捕食: 同梱版のボタンは文言だけ直す。タップ中で同梱版がボタンを出していない時は足す(食べる相手がいる時だけ)。
+    //    使い切っている時(onceUsed)は、同梱版が出したボタンを外し、足しもしない。ボタンが無くなって名前だけ残った枠は消す
+    (field||[]).forEach(function(c,i){
+      if(!c||!c.onceUsed||c.onceUsed.indexOf('activated_zeratine_eat')<0) return;
+      h=h.split('<br><button style="margin:2px;padding:2px 6px;font-size:10px;" onclick="closeModal();doActivate('+i+',\'activated_zeratine_eat\')">【捕食】タップ＋味方1体を生贄</button>').join('');
+    });
+    h=h.replace(/<div style="background:#2c2c3a;[^"]*"><b>[^<]*<\/b><\/div>/g,'');
     h=h.replace(/(<button[^>]*doActivate\(\d+,'activated_zeratine_eat'\)[^>]*>)[^<]*(<\/button>)/g,function(m,a,b){return a+P.eatLabel+b;});
     (field||[]).forEach(function(c,i){
       if(!c||!c.abilities||c.abilities.indexOf('activated_zeratine_eat')<0) return;
+      if(c.onceUsed&&c.onceUsed.indexOf('activated_zeratine_eat')>=0) return;
       if(h.indexOf("doActivate("+i+",'activated_zeratine_eat')")>=0) return;
       if(!(field||[]).some(function(f){return f&&f!==c&&f.type==='creature';})) return;
       add+='<div style="background:#2c2c3a;padding:8px;border:1px solid #8a7d5a;border-radius:6px;min-width:100px;text-align:center;"><b>'+c.name+'</b><br><button style="margin:2px;padding:2px 6px;font-size:10px;" onclick="closeModal();doActivate('+i+',\'activated_zeratine_eat\')">'+P.eatLabel+'</button></div>';

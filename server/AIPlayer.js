@@ -373,8 +373,8 @@ class AIPlayer {
       let c = field[fi];
       if (c.type !== 'creature') continue;
 
-      // ゼラチネ: 捕食で育てる → 育ったら分裂。2026-11-29 に捕食のタップが無くなったが、CPU は今まで通り
-      // 「タップしていない時に、1ターンに1回だけ」捕食する(場のトークンを1ターンで食べ尽くさない。同じ判断の繰り返しも防ぐ)。
+      // ゼラチネ: 捕食で育てる → 育ったら分裂。2026-11-29 に捕食のタップが無くなり、回数が1回になった(自分の番の開始で戻る)。
+      // CPU は今まで通り、自分の番にタップしていない時だけ捕食する。
       // 育っていれば分裂を先に選ぶ(育つ前に即分裂しない)。手札にもう1枚あれば残りHP400から(分裂すると同名制限が空いて出し直せる)、無ければ600から
       if (c.abilities.includes('activated_zeratine_split') && !c.tapped && this.avMana() >= 3) {
         let remain = this.getT(c) - (c.damage || 0);
@@ -383,8 +383,7 @@ class AIPlayer {
           this.send('activateAbility', { fi, aid: 'activated_zeratine_split' }); return true;
         }
       }
-      if (c.abilities.includes('activated_zeratine_eat') && !c.tapped && this._zEatMark !== (this.gs.G.turn + ':' + c.uid) && this.pickZeratineFood(c, false) >= 0) {
-        this._zEatMark = this.gs.G.turn + ':' + c.uid;
+      if (c.abilities.includes('activated_zeratine_eat') && !c.tapped && !this.gs._onceUsed(c, 'activated_zeratine_eat') && this.pickZeratineFood(c, false) >= 0) {
         this.send('activateAbility', { fi, aid: 'activated_zeratine_eat' }); return true;
       }
       // リード: 手札が少なく、応援に余裕がある時にサーチ

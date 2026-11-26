@@ -241,8 +241,9 @@ class GameState extends EventEmitter {
     if (c.abilities.includes('activated_maoria_flying')) abs.push({ id: 'activated_maoria_flying', label: '飛行(【応援4】)' });
     if (c.abilities.includes('activated_joe_shark')) abs.push({ id: 'activated_joe_shark', label: 'サメ魔物(【応援2】)' });
     if (c.abilities.includes('activated_joe_buff')) abs.push({ id: 'activated_joe_buff', label: '魔王・魔物+100/+100(【応援2】)' });
-    // 捕食は、食べる相手(自分以外の味方キャラ)がいる時だけ出す。2026-11-29: タップが要らなくなった(タップ中でも使える・1ターンに何度でも)
-    if (c.abilities.includes('activated_zeratine_eat') && this.G.players[pidx].field.some(f => f !== c && f.type === 'creature')) abs.push({ id: 'activated_zeratine_eat', label: '【捕食】味方1体を生贄' });
+    // 捕食は、食べる相手(自分以外の味方キャラ)がいる時だけ出す。2026-11-29: タップが要らなくなった(タップ中でも使える)。
+    // 代わりに回数を1回にした(ケーさん決定)。印はルシア・女子高生と同じで、持ち主の次の番の開始に消える＝自分の番に使ったら、相手の番には使えない
+    if (c.abilities.includes('activated_zeratine_eat') && !this._onceUsed(c, 'activated_zeratine_eat') && this.G.players[pidx].field.some(f => f !== c && f.type === 'creature')) abs.push({ id: 'activated_zeratine_eat', label: '【捕食】味方1体を生贄' });
     if (!c.tapped) {
       if (c.abilities.includes('activated_zeratine_split')) abs.push({ id: 'activated_zeratine_split', label: '【分裂】応援3＋タップ＋自身を生贄' }); // 2026-10-02 オーナー変更: 分裂にはタップが必要
       if (c.abilities.includes('activated_lead_search')) abs.push({ id: 'activated_lead_search', label: 'キャラサーチ(【応援3】+T)' });
@@ -1241,6 +1242,7 @@ class GameState extends EventEmitter {
     { const c0 = this.G.players[p].field[fi];
       // 配布済みのアプリは回数の上限を知らず、3回目のボタンも出る。黙って無視せず、一言返す(割り込みの候補には元から出ない)
       if (c0 && aid === 'create_token_jk' && !inChainResponse && c0.abilities.includes('create_token_jk') && this._onceUsed(c0, 'create_token_jk')) { this.toast(c0.name + ' のトークン生成は2回まで(自分のターンの開始で戻る)', 'info'); return; }
+      if (c0 && aid === 'activated_zeratine_eat' && !inChainResponse && c0.abilities.includes('activated_zeratine_eat') && this._onceUsed(c0, 'activated_zeratine_eat')) { this.toast(c0.name + ' の捕食は1回まで(自分のターンの開始で戻る)', 'info'); return; }
       if (!c0 || !this.getActivatable(c0, p).some(a => a.id === aid)) return; } // そのクリーチャーが持つ能力だけ
     const self = this;
     const opp = p === 0 ? 1 : 0;
@@ -1563,7 +1565,7 @@ class GameState extends EventEmitter {
     // ---- 大食冠 ゼラチネ: 捕食。対象を選ばせる(生贄は回答時に払う: PROMPT_HANDLERS.zeratine_eat_target)。2026-11-29: タップは不要 ----
     if (aid === 'activated_zeratine_eat') {
       let c = this.G.players[p].field[fi];
-      if (!c) { if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
+      if (!c || this._onceUsed(c, 'activated_zeratine_eat')) { if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
       // 生贄はコストで、効果の対象ではない。アルミホイル(効果の対象にならない)が付いていても選べる
       let targets = this.G.players[p].field.map((t, i) => ({ id: t.id, name: t.name, idx: i, power: t.power || 0, toughness: t.toughness || 0 })).filter(t => this.G.players[p].field[t.idx] !== c && this.G.players[p].field[t.idx].type === 'creature');
       if (targets.length === 0) { this.log('ゼラチネ:捕食できる味方がいない'); if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
@@ -2655,9 +2657,10 @@ const PROMPT_HANDLERS = {
     const ti = (response && Number.isInteger(response.targetIdx)) ? response.targetIdx : -1;
     const offered = Array.isArray(data.targets) && data.targets.some(t => t.idx === ti);
     const target = offered ? field[ti] : null;
-    if (!src || !target || target === src || target.type !== 'creature') { this.returnToChain(p); return; }
+    if (!src || this._onceUsed(src, 'activated_zeratine_eat') || !target || target === src || target.type !== 'creature') { this.returnToChain(p); return; }
     const self = this, srcUid = src.uid, tName = target.name;
     const addP = target.power || 0, addT = target.toughness || 0;
+    this._markOnce(src, 'activated_zeratine_eat'); // 生贄を払う時に「使った」印を付ける(対象選びをやめた時は付けない。打ち消されても使った扱い)
     this.G.lastAction = 'P' + (p + 1) + ': ゼラチネ 捕食(' + tName + ')';
     this._executeDestroy(target, p, '生贄');
     this.G.effectStack.push({
