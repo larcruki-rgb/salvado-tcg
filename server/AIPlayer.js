@@ -11,6 +11,7 @@ const COUNTER_NAMES = ['マオリア','トモ','イズナ','寄生体','サル�
 // 死神少女の打ち消し(LPを払うので、対象を絞る)
 const COUNTER_NAMES_SHINIGAMI = ['寄生体','サルベド猫','まっきーに','坂街透','NARI','愛つばめ','収益停止','チャンネル削除','青春詭弁','サルベド猫のやらかし','99割','企画ボツ','インプレッション制限','動画復元','閑話休題'];
 const VALUABLE = ['miiko','shinigami','tomo','ark','milia','izuna','reichen','sagi','asaki','azusa'];
+const ZERATINE_KEEP = ['orion','captain_joe','black_vortex']; // ゼラチネが弱いキャラとして捕食しない(無限ボスラッシュで一緒に出る。2026-11-30)
 
 class AIPlayer {
   constructor(socket, gs) {
@@ -359,10 +360,10 @@ class AIPlayer {
     if (tokens.length > 0) return tokens[0].i;
     const dup = cands.filter(x => (x.f.hero || x.f.heroine) && hand.some(h => h.id === x.f.id));
     if (dup.length > 0) return dup[0].i;
-    const weak = cands.filter(x => !VALUABLE.includes(x.f.id) && val(x.f) <= 300).sort((a, b) => val(a.f) - val(b.f));
+    const weak = cands.filter(x => !VALUABLE.includes(x.f.id) && !ZERATINE_KEEP.includes(x.f.id) && val(x.f) <= 300).sort((a, b) => val(a.f) - val(b.f));
     if (weak.length > 0 && cands.length >= 2) return weak[0].i;
     // 選択を求められてしまった後(forced)は、いちばん価値の低い相手を返す(空の回答で能力を空振りさせない)
-    if (forced) return cands.slice().sort((a, b) => val(a.f) - val(b.f))[0].i;
+    if (forced) return cands.slice().sort((a, b) => (ZERATINE_KEEP.includes(a.f.id) - ZERATINE_KEEP.includes(b.f.id)) || val(a.f) - val(b.f))[0].i;
     return -1;
   }
 
@@ -841,6 +842,30 @@ class AIPlayer {
     return mine > 0 && mine > theirs;
   }
 
+  // ====== 飛行を付けて守る ======
+  // 今の攻撃を、CPU自身のブロックの決め方(handleBlock)で受けた時に通るダメージ。flyUid のキャラは飛べるものとして数える(power/toughness に bonus を足す)
+  damageAfterBlock(flyUid, bonus) {
+    const G = this.gs.G, o = 1 - this.seat, of = G.players[o].field;
+    const attackers = G.attackers.map(u => of.find(f => f.uid === u)).filter(Boolean)
+      .map(c => ({ id: c.id, name: c.name, power: this.gs.getP(c, o), toughness: this.gs.getT(c, o), flying: c.abilities.includes('flying'), idx: of.indexOf(c) }));
+    const blockers = this.me().field.filter(c => c.type === 'creature' && !c.tapped && !c.abilities.includes('cannot_block')) // showBlockPrompt と同じ絞り方
+      .map((c, i) => { const b = c.uid === flyUid; return { id: c.id, name: c.name, power: this.getP(c) + (b ? bonus : 0), toughness: this.getT(c) + (b ? bonus : 0), flying: b || c.abilities.includes('flying'), idx: i }; });
+    let assignments = {};
+    this.respond = r => { assignments = (r && r.assignments) || {}; }; // 実際には送らず、決めた内容だけ受け取る
+    try { this.handleBlock({ attackers, blockers }); } finally { delete this.respond; }
+    return attackers.filter(a => assignments[a.idx] === undefined).reduce((s, a) => s + Math.max(0, a.power), 0);
+  }
+  // 飛べば負けを防げるキャラを、応援の少ない順に探す。飛ばなくても負けない/飛んでも負ける時は null(応援を無駄にしない)
+  pickFlyingDefense(abilities) {
+    const life = this.me().life;
+    const cands = (abilities || []).filter(a => a.ability.id === 'activated_lucia_dragon' || a.ability.id === 'activated_maoria_flying')
+      .map(a => ({ fi: a.fi, aid: a.ability.id, c: this.me().field[a.fi], cost: a.ability.id === 'activated_lucia_dragon' ? 3 : 4, bonus: a.ability.id === 'activated_lucia_dragon' ? 300 : 0 }))
+      .filter(x => x.c && !x.c.tapped && !x.c.abilities.includes('flying') && !x.c.abilities.includes('cannot_block') && this.avMana() >= x.cost)
+      .sort((a, b) => a.cost - b.cost);
+    if (cands.length === 0 || this.damageAfterBlock(null, 0) < life) return null;
+    return cands.find(x => this.damageAfterBlock(x.c.uid, x.bonus) < life) || null;
+  }
+
   // ====== チェーン応答 ======
   handleChain(type, data) {
     let hand = this.me().hand;
@@ -854,6 +879,12 @@ class AIPlayer {
       ? data.stack.filter(e => !e.cancelled && e.player !== this.seat)
       : [{ description: data.description || data.lastAction || '' }];
     const shouldCounter = (names, noSummon) => oppEffects.some(e => this.worthCounter(e, names, noSummon));
+
+    // 攻撃を宣言された時: このままブロックしても負けるが、マオリア/ルシアが飛べば負けない → 飛行を付ける(2026-11-30 オーナー決定)
+    if (type === 'chain_attack' && this.gs.G.chainContext === 'attack' && this.gs.G.cp !== this.seat && !(data.stack || []).some(e => !e.cancelled)) {
+      const fly = this.pickFlyingDefense(data.abilities);
+      if (fly) { this.respond({ action: 'activate', fi: fly.fi, aid: fly.aid }); return; }
+    }
 
     // かわうそかわいそ: とどめ / 道連れ(相手の全体除去、または戦闘でかわうそがまとめて死ぬ時)。二重撃ちは kawaisoIdx が防ぐ
     {

@@ -2,20 +2,26 @@ const GameState = require('./GameState');
 const AIPlayer = require('./AIPlayer');
 const TutorialPlayer = require('./TutorialPlayer');
 const EventEmitter = require('events');
-const { recordMatch, recordEndless } = require('./Ranking');
+const { recordMatch, recordEndless, ENDLESS_SEASON } = require('./Ranking');
 const db = require('./db');
 const { BOSS_RUSH_COURSES, QUESTS } = require('../shared/quests');
 const { CARD_DB } = require('../shared/cards');
 const Unlocks = require('./unlocks');
+const Release = require('./release');
 
-const ENDLESS_WEAK = ['reichen', 'sagi', 'lucia', 'asaki'];
-const ENDLESS_MID = [{ id: 'yuri', enchantments: ['smasher'] }, 'shinigami', 'azusa', 'milia'];
+const ENDLESS_WEAK = ['reichen', 'sagi', 'lucia', 'asaki', 'zeratine'];
+// { set: [...] } は抽選では1枠として数え、場に出す時に中身を全部並べる(ジョーとブラックヴォルテックス号は必ず一緒に出る)
+const ENDLESS_MID = [{ id: 'yuri', enchantments: ['smasher'] }, 'shinigami', 'azusa', 'milia', { id: 'orion', enchantments: ['holy_sword'] }, { set: ['captain_joe', 'black_vortex'] }];
 const ENDLESS_STRONG = ['maoria', 'tomo', 'ark'];
 const ENDLESS_EXTREME = [
   { id: 'maoria', enchantments: ['parasite'] },
   { id: 'tomo', enchantments: ['alminium'] },
   { id: 'ark', enchantments: ['rena'] }
 ];
+// この WAVE から、ランダム枠の1体にエンチャントを1枚足す(2026-11-30 オーナー決定。同じ盤面で必ず勝てる形を無くすため)
+const ENDLESS_ENCHANT_WAVE = 20;
+const ENDLESS_ENCHANTS = ['rena', 'alminium', 'parasite'];
+const ENDLESS_NO_ENCHANT = ['black_vortex']; // 船には付けない(オーナー指定)
 const ENDLESS_MANA = [5, 7, 10, 13, 15];
 
 function shuffle(arr) {
@@ -32,6 +38,24 @@ function pickRandom(pool, n) {
   return copy.slice(0, n);
 }
 
+// 抽選の1枠に入っているカードの id(セット枠なら中身全部)
+function endlessEntryIds(e) {
+  if (e && e.set) return e.set.map(x => typeof x === 'string' ? x : x.id);
+  return [typeof e === 'string' ? e : e.id];
+}
+// セット枠を中身に展開する(抽選が終わった後に呼ぶ)
+function expandEndlessField(list) {
+  return list.reduce((out, e) => out.concat(e && e.set ? e.set : [e]), []);
+}
+
+// 無限ボスラッシュのボスの山札: 既定の山札(copies)に、copies の無いカード(クエスト報酬などの新カード)を全部足す。
+// copies は初期デッキ・全CPU戦と共通なので触らない。公開前のグループのカードは入れない(公開すると自動で入る)。
+// 枚数は、デッキ上限4枚のカードは2枚、それ以外は1枚(2026-11-30 オーナー決定「入ってないカードは全て含める」)
+function endlessBossDeck() {
+  return CARD_DB.filter(c => c.copies || Release.isGroupOpen(Release.cardGroup(c)))
+    .map(c => ({ id: c.id, count: c.copies || ((c.deckMax || 4) >= 4 ? 2 : 1) }));
+}
+
 function generateEndlessStage(stage) {
   let field, mana = ENDLESS_MANA[Math.min(stage, ENDLESS_MANA.length - 1)];
   if (stage === 0) {
@@ -46,14 +70,19 @@ function generateEndlessStage(stage) {
   } else {
     let ex = ENDLESS_EXTREME[Math.floor(Math.random() * ENDLESS_EXTREME.length)];
     let exBaseId = ex.id;
-    let pool = [...ENDLESS_STRONG, ...ENDLESS_MID, ...ENDLESS_WEAK].filter(e => {
-      let id = typeof e === 'string' ? e : e.id;
-      return id !== exBaseId;
-    });
-    field = [ex, ...pickRandom(pool, 5)];
+    let pool = [...ENDLESS_STRONG, ...ENDLESS_MID, ...ENDLESS_WEAK].filter(e => !endlessEntryIds(e).includes(exBaseId));
+    let rest = expandEndlessField(pickRandom(pool, 5));
+    if (stage + 1 >= ENDLESS_ENCHANT_WAVE) { // ランダム枠のうち1体に、エンチャントを1枚足す(極枠は対象外)
+      const cand = rest.map((e, i) => i).filter(i => !ENDLESS_NO_ENCHANT.includes(endlessEntryIds(rest[i])[0]));
+      const i = cand[Math.floor(Math.random() * cand.length)], e = rest[i];
+      const base = typeof e === 'string' ? { id: e } : e;
+      rest[i] = { ...base, enchantments: [...(base.enchantments || []), ENDLESS_ENCHANTS[Math.floor(Math.random() * ENDLESS_ENCHANTS.length)]] };
+    }
+    field = [ex, ...rest];
   }
+  field = expandEndlessField(field);
   let name = 'WAVE ' + (stage + 1);
-  return { name, cpu: { life: 1000, mana, field } };
+  return { name, cpu: { life: 1000, mana, field, deck: endlessBossDeck() } };
 }
 
 // ターン制限時間(ms)。テスト用に環境変数で短縮できる
@@ -389,8 +418,7 @@ class GameRoom {
           const p = this.game.G.players[0];
           let grave = p.grave.filter(c => !c.isToken).map(c => JSON.parse(JSON.stringify(c)));
           let deck = p.deck.filter(c => !c.isToken).map(c => JSON.parse(JSON.stringify(c)));
-          shuffle(grave);
-          deck = [...deck, ...grave];
+          deck = [...deck, ...grave]; // 下の引き継ぎ制限まで済ませてから、最後に山札全体をシャッフルする
           const playerState = {
             life: p.life,
             field: p.field.filter(c => c && !c.isToken).map(c => JSON.parse(JSON.stringify(c))),
@@ -419,6 +447,8 @@ class GameRoom {
               playerState.manaCards = playerState.mana.length;
             }
           }
+          // ゴミ箱から戻したカードが山札の上に固まらないよう、全体を混ぜる(2026-11-30 オーナー決定。以前は上に積まれ、次の WAVE で先に引いていた)
+          shuffle(playerState.deck);
           this._pendingBossRush = playerState;
           this._pendingBossRushTimer = setTimeout(() => this._triggerBossRushNext(), 5000);
           return;
@@ -428,7 +458,7 @@ class GameRoom {
       if (this.isEndless && winner === 1) {
         let pid = this.playerIds && this.playerIds[0];
         if (pid) recordEndless(pid, this.names[0], this.bossRushStage);
-        if (pid) db.recordMatch(pid, 'endless', 'lose', { stage: this.bossRushStage, reason: detail.reason }).catch(e => console.error('db recordMatch error:', e.message));
+        if (pid) db.recordMatch(pid, 'endless', 'lose', { stage: this.bossRushStage, reason: detail.reason, season: ENDLESS_SEASON }).catch(e => console.error('db recordMatch error:', e.message));
         for (let i = 0; i < 2; i++) {
           if (this.sockets[i]) this.sockets[i].emit('gameOver', { winner, loser, youWin: winner === i, endlessStage: this.bossRushStage, reason: detail.reason });
         }
@@ -610,3 +640,4 @@ class GameRoom {
 }
 
 module.exports = GameRoom;
+module.exports.generateEndlessStage = generateEndlessStage; // テスト用(tests/endless_pool.test.js)

@@ -4,7 +4,7 @@ const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
 const GameRoom = require('./GameRoom');
-const { getRanking, getEndlessRanking } = require('./Ranking');
+const { getRanking, getEndlessRanking, ENDLESS_SEASON } = require('./Ranking');
 const Comments = require('./Comments');
 const InquiryMailer = require('./InquiryMailer');
 const db = require('./db');
@@ -909,7 +909,10 @@ app.get('/ranking', async (req, res) => {
 
 app.get('/endless-ranking', async (req, res) => {
   let days = req.query.days ? parseInt(req.query.days) : null;
-  let ranking = await getEndlessRanking(days);
+  // season は「旧」ボタン用(1 = 2026-11-30 の枠追加より前)。無い・範囲外なら今の版
+  let season = parseInt(req.query.season);
+  if (!(season >= 1 && season <= ENDLESS_SEASON)) season = ENDLESS_SEASON;
+  let ranking = await getEndlessRanking(days, season);
   res.json(ranking);
 });
 

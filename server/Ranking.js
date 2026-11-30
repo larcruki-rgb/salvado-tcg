@@ -84,7 +84,10 @@ async function getRanking(days) {
 }
 
 const ENDLESS_SHEET = '無限ボスラッシュ';
-let endlessCache = { data: null, time: 0 };
+// 無限ボスラッシュの版。ボスの枠を大きく変えたら +1 する(ランキングが新しい版で始まる)。
+// シートの E列に記録する。E列が無い・空の行は 1(2026-11-30 の枠追加より前)
+const ENDLESS_SEASON = 2;
+let endlessCache = {}; // 版ごと・全期間だけ: { [season]: { data, time } }
 
 async function recordEndless(playerId, displayName, stage) {
   try {
@@ -92,25 +95,43 @@ async function recordEndless(playerId, displayName, stage) {
     const now = new Date().toISOString();
     await s.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${ENDLESS_SHEET}!A:D`,
+      range: `${ENDLESS_SHEET}!A:E`,
       valueInputOption: 'RAW',
       requestBody: {
-        values: [[playerId, displayName, stage, now]],
+        values: [[playerId, displayName, stage, now, ENDLESS_SEASON]],
       },
     });
-    endlessCache.data = null;
+    delete endlessCache[ENDLESS_SEASON];
   } catch (e) {
     console.error('[Ranking] recordEndless error:', e.message);
   }
 }
 
-async function getEndlessRanking(days) {
-  if (endlessCache.data && Date.now() - endlessCache.time < CACHE_TTL && !days) return endlessCache.data;
+// 行の一覧から順位を作る。season と同じ版の行だけを数える
+function buildEndlessRanking(rows, season, cutoff) {
+  const best = {};
+  for (const row of rows) {
+    const [pid, name, stage, ts, sv] = row;
+    if (!pid) continue;
+    if ((parseInt(sv) || 1) !== season) continue;
+    if (cutoff && ts && new Date(ts) < cutoff) continue;
+    const st = parseInt(stage) || 0;
+    if (!best[pid] || st > best[pid].stage) {
+      best[pid] = { playerId: pid, name, stage: st };
+    }
+  }
+  return numberDuplicateNames(Object.values(best).sort((a, b) => b.stage - a.stage));
+}
+
+// season を省くと今の版
+async function getEndlessRanking(days, season = ENDLESS_SEASON) {
+  const hit = endlessCache[season];
+  if (hit && Date.now() - hit.time < CACHE_TTL && !days) return hit.data;
   try {
     const s = await getSheets();
     const res = await s.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${ENDLESS_SHEET}!A:D`,
+      range: `${ENDLESS_SHEET}!A:E`,
     });
     const rows = res.data.values || [];
     let cutoff = null;
@@ -118,18 +139,8 @@ async function getEndlessRanking(days) {
       cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - days);
     }
-    const best = {};
-    for (const row of rows) {
-      const [pid, name, stage, ts] = row;
-      if (!pid) continue;
-      if (cutoff && ts && new Date(ts) < cutoff) continue;
-      const st = parseInt(stage) || 0;
-      if (!best[pid] || st > best[pid].stage) {
-        best[pid] = { playerId: pid, name, stage: st };
-      }
-    }
-    const ranking = numberDuplicateNames(Object.values(best).sort((a, b) => b.stage - a.stage));
-    if (!days) { endlessCache.data = ranking; endlessCache.time = Date.now(); }
+    const ranking = buildEndlessRanking(rows, season, cutoff);
+    if (!days) endlessCache[season] = { data: ranking, time: Date.now() };
     return ranking;
   } catch (e) {
     console.error('[Ranking] getEndlessRanking error:', e.message);
@@ -145,4 +156,4 @@ function numberDuplicateNames(list) {
   const seen = new Map();
   return list.map(r => { const n = r.name || ''; if ((counts.get(n) || 0) <= 1) return r; seen.set(n, (seen.get(n) || 0) + 1); return Object.assign({}, r, { rawName: n, name: n + ' #' + seen.get(n) }); });
 }
-module.exports = { recordMatch, getRanking, recordEndless, getEndlessRanking, numberDuplicateNames };
+module.exports = { recordMatch, getRanking, recordEndless, getEndlessRanking, buildEndlessRanking, ENDLESS_SEASON, numberDuplicateNames };

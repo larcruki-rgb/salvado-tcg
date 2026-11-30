@@ -216,8 +216,9 @@
         <button onclick="setRankPeriod('endlessRankingPeriod','',this,loadEndlessRanking)">全期間</button>
         <button class="on" onclick="setRankPeriod('endlessRankingPeriod','7',this,loadEndlessRanking)">週間</button>
         <button onclick="setRankPeriod('endlessRankingPeriod','30',this,loadEndlessRanking)">月間</button>
+        <button onclick="setRankPeriod('endlessRankingPeriod','old',this,loadEndlessRanking)">旧</button>
       </div>
-      <select id="endlessRankingPeriod" style="display:none;"><option value="">全期間</option><option value="7" selected>週間</option><option value="30">月間</option></select>
+      <select id="endlessRankingPeriod" style="display:none;"><option value="">全期間</option><option value="7" selected>週間</option><option value="30">月間</option><option value="old">旧</option></select>
       <div id="endlessRankingBody" class="lb-ranklist">読み込み中...</div>
     </div>
     </div>
@@ -343,7 +344,7 @@
 </script>
 <script src="letterbox.js?v=1"></script>
 <script src="account.js?v=5"></script>
-<script src="client.js?v=166"></script>
+<script src="client.js?v=167"></script>
 <script src="board.js?v=11"></script>
 <script src="lobby.js?v=13"></script>
 <script src="view_switch.js?v=2"></script>

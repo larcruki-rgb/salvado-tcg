@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 166;
+var CLIENT_V = 167;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE });
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -541,7 +541,7 @@ function loadEndlessRanking() {
   if (!el) return;
   var period = document.getElementById('endlessRankingPeriod');
   var days = period ? period.value : '7';
-  var url = API_BASE + '/endless-ranking' + (days ? '?days=' + days : '');
+  var url = API_BASE + '/endless-ranking' + (days === 'old' ? '?season=1' : days ? '?days=' + days : ''); // old = 枠追加(2026-11-30)より前の記録
   fetch(url).then(function(r) { return r.json(); }).then(function(data) {
     if (!data || data.length === 0) { el.innerHTML = 'まだ記録がありません'; return; }
     var myPid = getPlayerId();
@@ -893,6 +893,7 @@ function showBossRush() {
   html += '<div class="qd">無限に迫る強敵を倒し、ランキングに挑戦！</div>';
   html += '<div class="qd">※ラウンド間でゴミ箱は山札に戻ります</div>';
   html += '<div class="qd" style="color:#cc6a6a;">※WAVE6以降: LP2000/場4体/手札7枚/マナ10に制限</div>';
+  html += '<div class="qd" style="color:#cc6a6a;">※WAVE10から5WAVEごと(10, 15, 20…)に手札をシャッフルして7枚引き直し</div>';
   html += '</div>';
   html += '<div><button class="qm-back" onclick="showQuestSelect()">戻る</button></div>';
   showModal(html, 'pop');

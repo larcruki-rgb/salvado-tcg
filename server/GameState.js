@@ -582,6 +582,9 @@ class GameState extends EventEmitter {
             if (eId === 'alminium') {
               if (!c.abilities.includes('untargetable')) c.abilities.push('untargetable');
             }
+            if (eId === 'holy_sword') { // 普通に付けた時(handleEnchantTarget)と同じく、俊足・油断しない・聖剣の破壊能力を足す
+              ['haste', 'vigilance', 'activated_holy_sword'].forEach(a => { if (!c.abilities.includes(a)) c.abilities.push(a); });
+            }
           });
         }
         this.G.players[1].field.push(c);
@@ -591,7 +594,7 @@ class GameState extends EventEmitter {
       let m = mc('kaera'); m.manaTapped = false;
       this.G.players[1].mana.push(m);
     }
-    this.G.players[1].deck = buildDeck(null);
+    this.G.players[1].deck = buildDeck(boss.cpu.deck || null);
     for (let i = 0; i < 7 && this.G.players[1].deck.length > 0; i++) this.G.players[1].hand.push(this.G.players[1].deck.pop());
     this.G.cp = 0;
     this.G.phase = 'start'; this.G.turn = 1;
