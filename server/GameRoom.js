@@ -484,7 +484,15 @@ class GameRoom {
     } else if (this.puzzleId) {
       gs.initPuzzle(this.puzzleId);
     } else {
-      gs.init(this.deckDefs);
+      // 対人戦は先行を抽選で決める(以前は席0=部屋に先に入った人が必ず先行)。CPU戦は今までどおり人が先行
+      const pvp = !this.isAI && !this._aiSocket;
+      gs.init(this.deckDefs, { randomFirst: pvp });
+      if (pvp) {
+        const first = gs.G.firstPlayer;
+        for (let i = 0; i < 2; i++) {
+          if (this.sockets[i]) this.sockets[i].emit('toast', { msg: i === first ? '抽選の結果、あなたが先行です' : '抽選の結果、あなたは後攻です', type: 'info' });
+        }
+      }
     }
   }
 

@@ -15,6 +15,7 @@ class GameState extends EventEmitter {
         { hand: [], field: [], mana: [], grave: [], deck: [], life: 2000 }
       ],
       cp: 0, phase: 'start', turn: 1,
+      firstPlayer: 0, // 先行の席。対人戦は init() の抽選で決まる(2026-11-30)。「最初の番は引けない」と「ターン数を進める」はこの席で判定する
       attackers: [], blockAssignments: {}, // 攻撃者の uid の配列 / 攻撃者uid → ブロッカーuid(場の番号では持たない。_leaveCombat 参照)
       waitingAction: null, manaPlaced: false,
       chain: [], chainDepth: 0, effectStack: [],
@@ -422,7 +423,8 @@ class GameState extends EventEmitter {
   }
 
   // ======== ゲーム初期化 ========
-  init(deckDefs) {
+  // opts.randomFirst: 先行を五分五分の抽選で決める(対人戦)。opts.firstPlayer: 0/1 を直接指定(テスト用)。どちらも無ければ席0が先行(CPU戦は今までどおり)
+  init(deckDefs, opts) {
     this.G.players[0].deck = buildDeck(deckDefs && deckDefs[0]);
     this.G.players[1].deck = buildDeck(deckDefs && deckDefs[1]);
     for (let p = 0; p < 2; p++) {
@@ -433,7 +435,13 @@ class GameState extends EventEmitter {
         this.G.players[p].mana.push(mc);
       }
     }
-    this.G.cp = 0; this.G.phase = 'start'; this.G.turn = 1;
+    // 先行の抽選。以前は「部屋に先に入った人(席0)が必ず先行」で、クイックマッチは待っていた側が毎回先行だった
+    let first = 0;
+    if (opts && (opts.firstPlayer === 0 || opts.firstPlayer === 1)) first = opts.firstPlayer;
+    else if (opts && opts.randomFirst) first = Math.random() < 0.5 ? 0 : 1;
+    this.G.firstPlayer = first;
+    this.G.cp = first; this.G.phase = 'start'; this.G.turn = 1;
+    if (opts && opts.randomFirst) this.log('先行は抽選: P' + (first + 1) + ' が先行');
     this.emit('turnScreen', { player: this.G.cp, turn: this.G.turn });
   }
 
@@ -677,7 +685,7 @@ class GameState extends EventEmitter {
         }
       });
     });
-    if (!(this.G.turn === 1 && this.G.cp === 0)) {
+    if (!(this.G.turn === 1 && this.G.cp === (this.G.firstPlayer || 0))) { // 先行の最初の番だけ引かない
       if (this.G.players[this.me()].deck.length > 0) {
         this.G.players[this.me()].hand.push(this.G.players[this.me()].deck.pop());
         this.log('P' + (this.me() + 1) + 'ドロー');
@@ -1746,7 +1754,7 @@ class GameState extends EventEmitter {
       return;
     }
     this.G.cp = this.opp();
-    if (this.G.cp === 0) this.G.turn++;
+    if (this.G.cp === (this.G.firstPlayer || 0)) this.G.turn++; // 先行の番に戻ったらターン数を進める
     this.G.phase = 'start'; this.G.waitingAction = null;
     this.G.chainDepth = 0; this.G.chainContext = null; this.G.chainResponder = undefined;
     this.G.effectStack = [];
