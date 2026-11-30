@@ -2786,6 +2786,13 @@ function setNewUi167(on) {
   _newUi167 = !!on;
   var r = document.getElementById('cpuDeckRow'); if (r) r.hidden = !_newUi167;
   var o = document.getElementById('endlessOldBtn'); if (o) o.hidden = !_newUi167;
+  // 「旧」を見ている最中に閉じられた時は、週間に戻す(ボタンだけ消えて旧の表示が残らないように。Codex指摘)
+  var sel = document.getElementById('endlessRankingPeriod');
+  if (!_newUi167 && sel && sel.value === 'old') {
+    var seg = document.getElementById('segBoss'), wk = seg ? seg.querySelectorAll('button')[1] : null;
+    if (wk && typeof setRankPeriod === 'function') setRankPeriod('endlessRankingPeriod', '7', wk, loadEndlessRanking);
+    else sel.value = '7';
+  }
 }
 var CPU_DECK_THEMES = { all: '全部混ぜ', lovecome: 'ラブコメ', fantasy: 'ファンタジー', creator: 'クリエイター' };
 var CPU_DECK_NOTES = { all: '3つのテーマを混ぜたデッキ（今まで）', lovecome: 'ラブコメの初期デッキ', fantasy: 'ファンタジーの初期デッキ', creator: 'クリエイターの初期デッキ' };

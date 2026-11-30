@@ -52,6 +52,10 @@ ok(CpuDeck.THEME_LABEL.lovecome === 'ラブコメ' && CpuDeck.THEME_LABEL.fantas
   const f = new Function('localStorage', 'document', 'DECK_SLOT_COUNT', '_deckSlotNames', 'closeModal', js.slice(a, b) + '; return { setNewUi167, cpuDeckPayload };');
   const api = f({ getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } }, { getElementById: id => el[id] || null }, 10, [], () => {});
   const off = api.cpuDeckPayload(); api.setNewUi167(true); const on = api.cpuDeckPayload(); const shown = el.cpuDeckRow.hidden === false && el.endlessOldBtn.hidden === false; api.setNewUi167(false);
-  ok(off === undefined && on === 'lovecome' && shown && el.cpuDeckRow.hidden === true && api.cpuDeckPayload() === undefined, 'D4) 閉じている間は送らない(' + off + ') → 開くと出て送る(' + on + ') → 閉じるとまた隠れる'); }
+  ok(off === undefined && on === 'lovecome' && shown && el.cpuDeckRow.hidden === true && api.cpuDeckPayload() === undefined, 'D4) 閉じている間は送らない(' + off + ') → 開くと出て送る(' + on + ') → 閉じるとまた隠れる');
+  // 「旧」を見ている最中に閉じられたら、週間に戻る。開いている間・ほかの期間の時は触らない
+  el.endlessRankingPeriod = { value: 'old' }; api.setNewUi167(true); const keep = el.endlessRankingPeriod.value; api.setNewUi167(false); const back = el.endlessRankingPeriod.value;
+  el.endlessRankingPeriod.value = '30'; api.setNewUi167(false); const other = el.endlessRankingPeriod.value;
+  ok(keep === 'old' && back === '7' && other === '30', 'D5) 「旧」を選んだまま閉じられたら週間に戻る(' + keep + ' → ' + back + ')・月間はそのまま(' + other + ')'); }
 
 console.log('RESULT: ' + (fails ? 'FAIL' : 'PASS')); process.exit(fails ? 1 : 0);
