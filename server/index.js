@@ -1199,6 +1199,14 @@ app.get('/api/admin/funnel', async (req, res) => {
   try { res.json(await db.funnel(Math.min(90, Math.max(1, parseInt(req.query.days, 10) || 7)))); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+// 先行・後攻ごとの勝敗(管理用トークン)。?days=30。抽選(2026-11-30)より後の対人戦だけが数えられる
+app.get('/api/admin/first-stats', async (req, res) => {
+  const token = process.env.BOARD_ADMIN_TOKEN || '';
+  if (!token || req.get('x-admin-token') !== token) return res.status(403).json({ error: 'forbidden' });
+  res.set('Cache-Control', 'no-store');
+  try { res.json(await db.firstPlayerStats(Math.min(365, Math.max(1, parseInt(req.query.days, 10) || 30)))); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 // 対戦会の日程(GET は誰でも。POST は管理用トークン): { label, from:'YYYY-MM-DD', slots:[{dow:0-6, h, m, len}] }
 app.get('/api/app/meetups', async (req, res) => { res.set('Cache-Control', 'no-store'); try { const c = await Lobby.getMeetups(); res.json({ config: c, now: Lobby.meetupInfo(c) }); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/app/meetups', async (req, res) => {

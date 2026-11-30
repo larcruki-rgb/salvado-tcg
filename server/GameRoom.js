@@ -149,8 +149,9 @@ class GameRoom {
         if (loserPid) recordMatch(loserPid, this.names[seat], false);
         if (winnerPid) recordMatch(winnerPid, this.names[winner], true);
         const turn = this.game && this.game.G ? this.game.G.turn : null;
-        if (loserPid) db.recordMatch(loserPid, 'ranked', 'lose', { reason: 'disconnect', turn, opp: this.names[winner] }).catch(e => console.error('db recordMatch error:', e.message));
-        if (winnerPid) db.recordMatch(winnerPid, 'ranked', 'win', { reason: 'disconnect', turn, opp: this.names[seat] }).catch(e => console.error('db recordMatch error:', e.message));
+        const fp = this.game && this.game.G ? (this.game.G.firstPlayer || 0) : 0; // 先行だった席(先行の勝率を測るため。2026-11-30)
+        if (loserPid) db.recordMatch(loserPid, 'ranked', 'lose', { reason: 'disconnect', turn, opp: this.names[winner], first: seat === fp }).catch(e => console.error('db recordMatch error:', e.message));
+        if (winnerPid) db.recordMatch(winnerPid, 'ranked', 'win', { reason: 'disconnect', turn, opp: this.names[seat], first: winner === fp }).catch(e => console.error('db recordMatch error:', e.message));
       }
     }
   }
@@ -371,7 +372,7 @@ class GameRoom {
       if (this.sockets[player]) this.sockets[player].emit('peekHand', { player, cards });
     });
     gs.on('gameOver', ({ loser, winner, reason }) => {
-      const detail = { reason: reason || 'life', turn: gs.G ? gs.G.turn : null, opp: [this.names[1], this.names[0]] }; // 戦績の理由(降参/放置/無回答/LP0)。後から問い合わせを調べられるように
+      const detail = { reason: reason || 'life', turn: gs.G ? gs.G.turn : null, opp: [this.names[1], this.names[0]], firstSeat: gs.G ? (gs.G.firstPlayer || 0) : 0 }; // 戦績の理由(降参/放置/無回答/LP0)。後から問い合わせを調べられるように
       this._clearTurnTimer();
       this._clearAckTimeout();
       this._clearAllPromptTimeouts();
@@ -441,7 +442,7 @@ class GameRoom {
         for (let i = 0; i < 2; i++) {
           let pid = this.playerIds && this.playerIds[i];
           if (pid) recordMatch(pid, this.names[i], winner === i);
-          if (pid) db.recordMatch(pid, 'ranked', winner === i ? 'win' : 'lose', { reason: detail.reason, turn: detail.turn, opp: detail.opp[i] }).catch(e => console.error('db recordMatch error:', e.message));
+          if (pid) db.recordMatch(pid, 'ranked', winner === i ? 'win' : 'lose', { reason: detail.reason, turn: detail.turn, opp: detail.opp[i], first: i === detail.firstSeat }).catch(e => console.error('db recordMatch error:', e.message));
         }
       } else if (this.isAI && !this.isTutorial) {
         // CPU戦/クエスト/ボスラッシュは「自分の戦績」用にだけ記録(ランキング集計には含めない)

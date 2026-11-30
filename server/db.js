@@ -208,6 +208,37 @@ async function recordMatch(userId, mode, result, detail) {
   `, [userId, mode, result, detail ? JSON.stringify(detail) : null]);
 }
 
+// 先行・後攻ごとの勝敗(対人戦)。detail に first が入っている記録だけを数える(2026-11-30 の抽選より後の対戦)。
+// 1試合につき勝った側・負けた側の2行があるので、試合数は勝った側の行で数える。reasons は終わり方ごとの内訳
+async function firstPlayerStats(days) {
+  const r = await q(`
+    SELECT result, detail FROM match_history
+    WHERE app_id = 'tcg' AND mode = 'ranked' AND detail LIKE '%"first":%' AND played_at >= now() - $1::interval
+  `, [days + ' days']);
+  return tallyFirstPlayer(r.rows);
+}
+function tallyFirstPlayer(rows) {
+  const out = { games: 0, firstWins: 0, secondWins: 0, firstWinRate: null, loseRows: { first: 0, second: 0 }, reasons: {}, turns: { n: 0, sum: 0, avg: null } };
+  for (const row of rows) {
+    let d; try { d = JSON.parse(row.detail); } catch (e) { continue; }
+    if (!d || typeof d.first !== 'boolean') continue;
+    if (row.result === 'win') {
+      out.games++;
+      if (d.first) out.firstWins++; else out.secondWins++;
+      const k = d.reason || 'life';
+      if (!out.reasons[k]) out.reasons[k] = { firstWins: 0, secondWins: 0 };
+      out.reasons[k][d.first ? 'firstWins' : 'secondWins']++;
+      if (typeof d.turn === 'number') { out.turns.n++; out.turns.sum += d.turn; }
+    } else if (row.result === 'lose') {
+      out.loseRows[d.first ? 'first' : 'second']++; // 突き合わせ用(勝った側の行が無い試合があれば、ここで差が出る)
+    }
+  }
+  if (out.games > 0) out.firstWinRate = Math.round(out.firstWins / out.games * 1000) / 10;
+  if (out.turns.n > 0) out.turns.avg = Math.round(out.turns.sum / out.turns.n * 10) / 10;
+  delete out.turns.sum;
+  return out;
+}
+
 async function getRankingFromDb(days) {
   let query = `
     SELECT m.user_id, MAX(u.display_name) as name,
@@ -533,7 +564,7 @@ module.exports = {
   createSession, getUserByToken, deleteSession, deleteAllSessions,
   createPasswordReset, consumePasswordReset, getUserStats, deleteAccount, deleteUserDeck,
   upsertUser, getUser,
-  recordMatch, getRankingFromDb, getEndlessRankingFromDb,
+  recordMatch, getRankingFromDb, getEndlessRankingFromDb, firstPlayerStats, tallyFirstPlayer,
   getAppState, setAppState,
   addInventoryItem, getInventory,
   getUnlockedCards, getUnlockInfo, unlockCards,
