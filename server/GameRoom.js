@@ -18,8 +18,9 @@ const ENDLESS_EXTREME = [
   { id: 'tomo', enchantments: ['alminium'] },
   { id: 'ark', enchantments: ['rena'] }
 ];
-// この WAVE から、ランダム枠の1体にエンチャントを1枚足す(2026-11-30 オーナー決定。同じ盤面で必ず勝てる形を無くすため)
-const ENDLESS_ENCHANT_WAVE = 20;
+// ここに書いた WAVE に着くごとに、ランダム枠のエンチャント持ちを1体ずつ増やす(20で1体・30で2体。2026-11-30 オーナー決定。
+// 同じ盤面で必ず勝てる形を無くすため)
+const ENDLESS_ENCHANT_WAVES = [20, 30];
 const ENDLESS_ENCHANTS = ['rena', 'alminium', 'parasite'];
 const ENDLESS_NO_ENCHANT = ['black_vortex']; // 船には付けない(オーナー指定)
 const ENDLESS_MANA = [5, 7, 10, 13, 15];
@@ -72,12 +73,13 @@ function generateEndlessStage(stage) {
     let exBaseId = ex.id;
     let pool = [...ENDLESS_STRONG, ...ENDLESS_MID, ...ENDLESS_WEAK].filter(e => !endlessEntryIds(e).includes(exBaseId));
     let rest = expandEndlessField(pickRandom(pool, 5));
-    if (stage + 1 >= ENDLESS_ENCHANT_WAVE) { // ランダム枠のうち1体に、エンチャントを1枚足す(極枠は対象外)
-      const cand = rest.map((e, i) => i).filter(i => !ENDLESS_NO_ENCHANT.includes(endlessEntryIds(rest[i])[0]));
-      const i = cand[Math.floor(Math.random() * cand.length)], e = rest[i];
-      const base = typeof e === 'string' ? { id: e } : e;
+    // ランダム枠のうち何体かに、エンチャントを1枚ずつ足す(極枠は対象外・同じキャラには重ねない)
+    const count = ENDLESS_ENCHANT_WAVES.filter(w => stage + 1 >= w).length;
+    const cand = rest.map((e, i) => i).filter(i => !ENDLESS_NO_ENCHANT.includes(endlessEntryIds(rest[i])[0]));
+    pickRandom(cand, count).forEach(i => {
+      const base = typeof rest[i] === 'string' ? { id: rest[i] } : rest[i];
       rest[i] = { ...base, enchantments: [...(base.enchantments || []), ENDLESS_ENCHANTS[Math.floor(Math.random() * ENDLESS_ENCHANTS.length)]] };
-    }
+    });
     field = [ex, ...rest];
   }
   field = expandEndlessField(field);

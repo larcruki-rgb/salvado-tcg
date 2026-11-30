@@ -94,7 +94,7 @@ function bossWith(field) {
   let bad19 = 0, bad20 = 0; const seen = {}, who = new Set(); const EX = { maoria: 'parasite', tomo: 'alminium', ark: 'rena' }; let exBad = 0;
   for (let i = 0; i < 4000; i++) {
     const a = generateEndlessStage(18).cpu.field; if (extra(a).some(x => x.length)) bad19++;
-    for (const st of [19, 40]) { const f = generateEndlessStage(st).cpu.field, x = extra(f); if (x.reduce((s, y) => s + y.length, 0) !== 1) bad20++; x.forEach((y, k) => y.forEach(e => { seen[e] = (seen[e] || 0) + 1; who.add(ids(f)[k + 1]); })); if (f[0].enchantments.length !== 1 || f[0].enchantments[0] !== EX[f[0].id]) exBad++; if (!pairOk(f)) bad20++; } }
+    for (const st of [19, 28]) { const f = generateEndlessStage(st).cpu.field, x = extra(f); if (x.reduce((s, y) => s + y.length, 0) !== 1) bad20++; x.forEach((y, k) => y.forEach(e => { seen[e] = (seen[e] || 0) + 1; who.add(ids(f)[k + 1]); })); if (f[0].enchantments.length !== 1 || f[0].enchantments[0] !== EX[f[0].id]) exBad++; if (!pairOk(f)) bad20++; } }
   const n = Object.values(seen).reduce((a, b) => a + b, 0);
   ok(bad19 === 0, 'E14) WAVE19 までは足されない');
   ok(bad20 === 0 && exBad === 0 && ['rena', 'alminium', 'parasite'].every(e => Math.abs(seen[e] / n - 1 / 3) < 0.03) && Object.keys(seen).length === 3, 'E15) WAVE20 から、極枠以外のちょうど1体に1枚・3種が等確率 ' + JSON.stringify(seen));
@@ -103,5 +103,10 @@ function bossWith(field) {
 // 足したレナで実際に飛ぶ
 { const gs = bossWith([{ id: 'azusa', enchantments: ['rena'] }, { id: 'asaki', enchantments: ['parasite'] }]); const [a, b] = gs.G.players[1].field;
   ok(a.abilities.includes('flying') && gs.getP(b, 1) === 600, 'E18) 盤面のレナは飛行、寄生体は+200'); }
+
+// WAVE30 から2体(別々のキャラに1枚ずつ)
+{ const BASE = { yuri: 1, orion: 1 }; let bad = 0; for (let i = 0; i < 4000; i++) for (const st of [29, 60]) { const f = generateEndlessStage(st).cpu.field.slice(1).map(e => typeof e === 'string' ? { id: e } : e);
+    const n = f.map(e => (e.enchantments || []).length - (BASE[e.id] || 0)); if (n.reduce((a, b) => a + b, 0) !== 2 || n.some(x => x > 1) || f.some((e, k) => e.id === 'black_vortex' && n[k])) bad++; }
+  ok(bad === 0, 'E19) WAVE30 から、別々の2体に1枚ずつ(号には付かない)'); }
 
 _log('RESULT: ' + (fails ? 'FAIL (' + fails + ')' : 'PASS')); process.exit(fails ? 1 : 0);
