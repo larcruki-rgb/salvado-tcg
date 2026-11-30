@@ -2779,6 +2779,14 @@ function deleteDeckSlot(slot) {
 // ---- CPU対戦で CPU が使うデッキ(2026-11-30 オーナー決定) ----
 // 全部混ぜ(今まで) / ラブコメ / ファンタジー / クリエイター / 自分のスロット(自分のデッキと戦える)。選んだものは端末に覚える。
 // サーバーには aiMatch の cpuDeck で送る(テーマは名前、スロットはデッキの中身)。server/cpuDeck.js が受ける
+// 出すかどうかはサーバーのスイッチ newUi167(/board/lobby で届く。lobby.js が setNewUi167 を呼ぶ)。
+// ブラウザ版だけ先に出さないための仕組み: 開くまではボタンを隠し、cpuDeck も送らない(＝今までどおり全部混ぜ)。ボスラッシュランキングの「旧」ボタンも同じスイッチ
+var _newUi167 = false;
+function setNewUi167(on) {
+  _newUi167 = !!on;
+  var r = document.getElementById('cpuDeckRow'); if (r) r.hidden = !_newUi167;
+  var o = document.getElementById('endlessOldBtn'); if (o) o.hidden = !_newUi167;
+}
 var CPU_DECK_THEMES = { all: '全部混ぜ', lovecome: 'ラブコメ', fantasy: 'ファンタジー', creator: 'クリエイター' };
 var CPU_DECK_NOTES = { all: '3つのテーマを混ぜたデッキ（今まで）', lovecome: 'ラブコメの初期デッキ', fantasy: 'ファンタジーの初期デッキ', creator: 'クリエイターの初期デッキ' };
 function _cpuEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -2815,11 +2823,13 @@ function setCpuDeck(sel) {
   closeModal();
 }
 function cpuDeckPayload() {
+  if (!_newUi167) return undefined; // スイッチが開くまでは何も送らない(今までどおり)
   var sel = getCpuDeckSel();
   if (CPU_DECK_THEMES[sel]) return sel;
   return _cpuSlotDeck(_cpuSlotOf(sel)) || 'all';
 }
 function showCpuDeckSelect() {
+  if (!_newUi167) return;
   var cur = getCpuDeckSel();
   var html = '<div class="qm-title">CPUのデッキ</div>';
   html += '<div class="qd" style="margin-bottom:12px;">CPU対戦で、CPUが使うデッキを選べます。</div>';

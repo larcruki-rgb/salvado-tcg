@@ -14,7 +14,7 @@ const DEFAULT_MEETUPS = {
   from: '2026-10-11',   // この日より前の回は数えない(初回の日付)
   slots: [ { dow: 0, h: 13, m: 0, len: 30 }, { dow: 4, h: 13, m: 0, len: 30 } ], // 日曜13:00-13:30、木曜13:00-13:30
 };
-const DEFAULT_FLAGS = { showPlayedToday: true, starterDeck: 'fantasy', newcardsTeaser: 'auto', newcardsWhen: '近日', newcardsGroup: 'kawauso' }; // newcardsGroup: 予告パネルに出すグループ(server/lobby_teaser.json のキー) // newcardsTeaser: 'auto'=公開前は予告・公開後は登場、'off'=出さない。newcardsWhen: 予告の時期の文言('近日' / '10/11(日)' など) // 2026-10-04 ケーさん「今日遊んだ人数にしてもういい」→既定で表示
+const DEFAULT_FLAGS = { showPlayedToday: true, starterDeck: 'fantasy', newcardsTeaser: 'auto', newcardsWhen: '近日', newcardsGroup: 'kawauso', newUi167: false }; // newUi167: client v167 で足した画面(CPUのデッキ・ボスラッシュランキングの「旧」)を出すか。ブラウザ版だけ先に出さないよう、アプリ(v167同梱)が出てから開く // newcardsGroup: 予告パネルに出すグループ(server/lobby_teaser.json のキー) // newcardsTeaser: 'auto'=公開前は予告・公開後は登場、'off'=出さない。newcardsWhen: 予告の時期の文言('近日' / '10/11(日)' など) // 2026-10-04 ケーさん「今日遊んだ人数にしてもういい」→既定で表示
 
 function jst(d) { return new Date(d.getTime() + JST_MS); } // 日本時間の年月日時分を UTC の getter で読むためのずらし
 function fromJst(y, mo, d, h, mi) { return new Date(Date.UTC(y, mo, d, h, mi) - JST_MS); }
@@ -102,6 +102,7 @@ async function extras() {
     const f = await getFlags();
     out.starterDeck = STARTER_DECKS[f.starterDeck] ? f.starterDeck : 'fantasy';
     out.showPlayed = !!f.showPlayedToday;
+    out.newUi167 = !!f.newUi167; // client v167 の新しい画面を出すか(client.js の setNewUi167)。古いアプリはこの値を見ない
     if (f.showPlayedToday) out.playedToday = await playedToday();
     // 新カードの予告パネル(ロビー)。公開スイッチと連動: 公開前=予告、公開後=登場
     // 返すものは3世代ぶん:

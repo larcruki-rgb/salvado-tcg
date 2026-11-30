@@ -141,6 +141,7 @@
     renderRecruitTag(d.recruitCount || 0);
     if (d.showPlayed && typeof d.playedToday === 'number') { on.textContent = '今日遊んだ人 ' + d.playedToday + '人'; on.hidden = false; } // 「いまオンライン」の代わり(正直で大きい数字)
     else if (typeof d.online === 'number' && d.online > 0) { on.textContent = 'いまオンライン ' + d.online + '人'; on.hidden = false; } else { on.hidden = true; }
+    if (typeof setNewUi167 === 'function') setNewUi167(!!d.newUi167); // client v167 の新しい画面(CPUのデッキ・ランキングの「旧」)を出すか
     if (d.starterDeck) { try { localStorage.setItem('salvado_starter_deck', d.starterDeck); } catch(e){} } // 初期デッキの種類(次回起動の初期化で使う)
     var h = '';
     if (d.mine) h += '<div class="lb-recruit-item mine"><span class="lb-recruit-name">あなたの募集</span><span class="lb-recruit-msg">' + esc(d.mine.body) + '</span><span class="lb-recruit-wait">相手を待っています…</span></div>';

@@ -40,4 +40,18 @@ ok(CpuDeck.THEME_LABEL.lovecome === 'ラブコメ' && CpuDeck.THEME_LABEL.fantas
   const q = CARD_DB.find(c => c.acquire === 'quest');
   ok(CpuDeck.needsUnlockCheck('fantasy', 'p1') === false && CpuDeck.needsUnlockCheck(undefined, 'p1') === false && CpuDeck.needsUnlockCheck(deck60, 'p1') === false, 'C7) テーマ・未指定・報酬カードなしのデッキは、解除の読み込み不要' + (q ? '' : ' (報酬カードなし)')); }
 
+// D) ブラウザ版だけ先に出さない: 既定ではスイッチは閉じていて、ボタンは隠してある(サーバーの newUi167 が開くと lobby.js が出す)
+{ const fs = require('fs'); const html = fs.readFileSync(path.join(ROOT, 'client/index.html'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'client/client.js'), 'utf8'), lj = fs.readFileSync(path.join(ROOT, 'client/lobby.js'), 'utf8');
+  const Lobby = require(path.join(ROOT, 'server/lobbyExtras.js'));
+  ok(Lobby.DEFAULT_FLAGS.newUi167 === false, 'D1) スイッチ newUi167 の既定は閉じている');
+  ok(/id="cpuDeckRow" hidden/.test(html) && /id="endlessOldBtn" hidden/.test(html), 'D2) 「CPUのデッキ」とランキングの「旧」は、最初は隠してある');
+  ok(/setNewUi167\(!!d\.newUi167\)/.test(lj) && /if \(!_newUi167\) return undefined;/.test(js), 'D3) 開くのはサーバーの値だけ・閉じている間は cpuDeck を送らない');
+  // 画面側の関数を取り出して動かす: 閉じている間は何も送らず、開くとテーマ名を送る
+  const store = { salvado_cpu_deck: 'lovecome' }; const el = { cpuDeckRow: { hidden: true }, endlessOldBtn: { hidden: true }, cpuDeckBtn: { textContent: '' } };
+  const a = js.indexOf('var _newUi167 = false;'), b = js.indexOf('function showCpuDeckSelect()');
+  const f = new Function('localStorage', 'document', 'DECK_SLOT_COUNT', '_deckSlotNames', 'closeModal', js.slice(a, b) + '; return { setNewUi167, cpuDeckPayload };');
+  const api = f({ getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } }, { getElementById: id => el[id] || null }, 10, [], () => {});
+  const off = api.cpuDeckPayload(); api.setNewUi167(true); const on = api.cpuDeckPayload(); const shown = el.cpuDeckRow.hidden === false && el.endlessOldBtn.hidden === false; api.setNewUi167(false);
+  ok(off === undefined && on === 'lovecome' && shown && el.cpuDeckRow.hidden === true && api.cpuDeckPayload() === undefined, 'D4) 閉じている間は送らない(' + off + ') → 開くと出て送る(' + on + ') → 閉じるとまた隠れる'); }
+
 console.log('RESULT: ' + (fails ? 'FAIL' : 'PASS')); process.exit(fails ? 1 : 0);
