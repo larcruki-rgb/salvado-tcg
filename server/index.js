@@ -16,6 +16,7 @@ const Release = require('./release');
 const { QUESTS } = require('../shared/quests');
 const Lobby = require('./lobbyExtras');
 const Settings = require('./settings');
+const CpuDeck = require('./cpuDeck');
 
 const AI_DECK = [
   {id:'maoria',count:1},{id:'tomo',count:1},{id:'izuna',count:1},{id:'miiko',count:2},
@@ -409,18 +410,21 @@ io.on('connection', (socket) => {
     if (appBlocked(socket)) return;
     let name = typeof data === 'string' ? data : (data && data.name);
     let deck = typeof data === 'object' && data ? data.deck : undefined;
+    const cpuSel = typeof data === 'object' && data ? data.cpuDeck : undefined; // CPUが使うデッキ(server/cpuDeck.js)。無ければ今までどおり
     let playerId = Auth.trustedPid(socket, data && data.playerId);
     name = Auth.guestSafeName(name, playerId);
     // クエスト報酬カードが入っている時だけ解除情報を読み込む(入っていなければ待ちは発生せず、従来どおり同期で進む)
     if (deck === undefined || deck === null) deck = Lobby.starterDeckDef(Lobby.starterDeckSync()); // デッキ未指定＝一度も編集していない人。98枚の全カードではなく初期デッキ(60枚)で戦う
     const _seq = beginStart(socket);
-    const unlocked = DeckValidation.needsUnlockCheck(deck, playerId) ? await unlocksFor(socket, playerId, _seq) : null;
+    const unlocked = (DeckValidation.needsUnlockCheck(deck, playerId) || CpuDeck.needsUnlockCheck(cpuSel, playerId)) ? await unlocksFor(socket, playerId, _seq) : null;
     if (unlocked === false) return;
     { const v = DeckValidation.validateDeck(playerId, deck, unlocked);
       if (!v.ok) {
         socket.emit('deckRejected', { reason: v.reason || 'invalid deck', cards: v.cards || [] });
         socket.emit('error', { msg: v.reason || 'デッキが不正です' }); // 旧クライアント(1.2以前)向けの表示
         return; } }
+    const cpu = CpuDeck.resolve(cpuSel, AI_DECK, playerId, unlocked);
+    if (!cpu.ok) { socket.emit('error', { msg: cpu.reason }); return; } // スロットのデッキが今のルールで使えない(上限の変更など)。対戦は始めず、理由を出す
     db.upsertUser(playerId, name).catch(e => console.error('db upsert error:', e.message));
     let roomId = generateRoomId();
     let room = new GameRoom(roomId);
@@ -428,8 +432,9 @@ io.on('connection', (socket) => {
     detachSocketFromRooms(socket); // 検証が全部通ってから前の部屋(待機枠・CPU戦など)を抜ける(失敗時に今の対戦を壊さない)
     let seat = room.join(socket, name, deck, playerId);
     socket.join(roomId);
-    room.joinAI(AI_DECK);
+    room.joinAI(cpu.deck);
     socket.emit('joined', { roomId, seat, names: room.names });
+    if (cpu.label) socket.emit('toast', { msg: 'CPUのデッキ：' + cpu.label, type: 'info' });
   });
 
   socket.on('tutorialMatch', () => {

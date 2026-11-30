@@ -756,7 +756,7 @@ socket.on('recruitCancelled', function() {
 });
 function aiMatch() {
   let name = getDisplayName();
-  socket.emit('aiMatch', { name: name, deck: getMyDeckDef(), playerId: getPlayerId() });
+  socket.emit('aiMatch', { name: name, deck: getMyDeckDef(), playerId: getPlayerId(), cpuDeck: cpuDeckPayload() });
   document.getElementById('lobbyStatus').textContent = 'CPU対戦を開始します...';
 }
 var isTutorial = false;
@@ -2776,7 +2776,78 @@ function deleteDeckSlot(slot) {
   renderDeckEditor();
 }
 
+// ---- CPU対戦で CPU が使うデッキ(2026-11-30 オーナー決定) ----
+// 全部混ぜ(今まで) / ラブコメ / ファンタジー / クリエイター / 自分のスロット(自分のデッキと戦える)。選んだものは端末に覚える。
+// サーバーには aiMatch の cpuDeck で送る(テーマは名前、スロットはデッキの中身)。server/cpuDeck.js が受ける
+var CPU_DECK_THEMES = { all: '全部混ぜ', lovecome: 'ラブコメ', fantasy: 'ファンタジー', creator: 'クリエイター' };
+var CPU_DECK_NOTES = { all: '3つのテーマを混ぜたデッキ（今まで）', lovecome: 'ラブコメの初期デッキ', fantasy: 'ファンタジーの初期デッキ', creator: 'クリエイターの初期デッキ' };
+function _cpuEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function _cpuSlotDeck(i) {
+  try {
+    var d = JSON.parse(localStorage.getItem('salvado_deck_slot' + i));
+    if (!Array.isArray(d)) return null;
+    var out = [];
+    d.forEach(function(e) { if (e && typeof e.id === 'string' && e.count > 0) out.push({ id: e.id, count: e.count }); });
+    return out.length ? out : null;
+  } catch (e) { return null; }
+}
+function _cpuSlotOf(sel) { var m = /^slot:(\d+)$/.exec(sel || ''); return m ? parseInt(m[1], 10) : -1; }
+function getCpuDeckSel() {
+  var v = null;
+  try { v = localStorage.getItem('salvado_cpu_deck'); } catch (e) {}
+  if (v && CPU_DECK_THEMES[v]) return v;
+  var s = _cpuSlotOf(v);
+  if (s >= 0 && s < DECK_SLOT_COUNT && _cpuSlotDeck(s)) return v;
+  return 'all'; // 未設定・消したスロットを指している時は全部混ぜ
+}
+function cpuDeckLabel(sel) {
+  if (CPU_DECK_THEMES[sel]) return CPU_DECK_THEMES[sel];
+  var s = _cpuSlotOf(sel);
+  return s >= 0 ? '自分の「' + _deckSlotNames[s] + '」' : CPU_DECK_THEMES.all;
+}
+function renderCpuDeckBtn() {
+  var b = document.getElementById('cpuDeckBtn');
+  if (b) b.textContent = 'CPUのデッキ：' + cpuDeckLabel(getCpuDeckSel()) + ' ▼';
+}
+function setCpuDeck(sel) {
+  try { localStorage.setItem('salvado_cpu_deck', sel); } catch (e) {}
+  renderCpuDeckBtn();
+  closeModal();
+}
+function cpuDeckPayload() {
+  var sel = getCpuDeckSel();
+  if (CPU_DECK_THEMES[sel]) return sel;
+  return _cpuSlotDeck(_cpuSlotOf(sel)) || 'all';
+}
+function showCpuDeckSelect() {
+  var cur = getCpuDeckSel();
+  var html = '<div class="qm-title">CPUのデッキ</div>';
+  html += '<div class="qd" style="margin-bottom:12px;">CPU対戦で、CPUが使うデッキを選べます。</div>';
+  Object.keys(CPU_DECK_THEMES).forEach(function(k) {
+    html += '<div class="qm-card' + (cur === k ? ' cpu-on' : '') + '" onclick="setCpuDeck(\'' + k + '\')">';
+    html += '<div class="qn">' + (cur === k ? '✓ ' : '') + CPU_DECK_THEMES[k] + '</div><div class="qd">' + CPU_DECK_NOTES[k] + '</div></div>';
+  });
+  var any = false;
+  for (var i = 0; i < DECK_SLOT_COUNT; i++) {
+    var d = _cpuSlotDeck(i);
+    if (!d) continue;
+    if (!any) { html += '<div class="qd" style="margin:14px 0 8px;font-weight:800;">自分のデッキと戦う（保存したスロット）</div>'; any = true; }
+    var n = 0; d.forEach(function(e) { n += e.count; });
+    var key = 'slot:' + i;
+    if (n === 60) {
+      html += '<div class="qm-card' + (cur === key ? ' cpu-on' : '') + '" onclick="setCpuDeck(\'' + key + '\')">';
+      html += '<div class="qn">' + (cur === key ? '✓ ' : '') + _cpuEsc(_deckSlotNames[i]) + '</div><div class="qd">CPUがこのデッキを使います</div></div>';
+    } else {
+      html += '<div class="qm-card cpu-off"><div class="qn">' + _cpuEsc(_deckSlotNames[i]) + '</div><div class="qd">60枚ちょうどのデッキだけ使えます（今は' + n + '枚）</div></div>';
+    }
+  }
+  if (!any) html += '<div class="qd" style="margin:14px 0 4px;">デッキ編集でスロットに保存すると、自分のデッキをCPUに使わせて戦えます。</div>';
+  html += '<div><button class="qm-back" onclick="closeModal()">閉じる</button></div>';
+  showModal(html, 'pop');
+}
+
 function renderDeckEditor() {
+  renderCpuDeckBtn(); // スロットの保存・削除・名前の変更で、ボタンの表示も変わる
   let el = document.getElementById('deckEditor');
   if (!el) return;
   if (!_unlocked && !_unlockLoading) loadUnlocks(); // 最初の読み込みに失敗していたら、デッキ編集を描くたびに読み直す(読めたらもう一度描かれる)

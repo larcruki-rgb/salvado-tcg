@@ -46,7 +46,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=169">
+<link rel="stylesheet" href="style.css?v=170">
 </head>
 <body>
 <script>
@@ -137,6 +137,8 @@
       <button class="lb-pop imgbtn" onclick="quickMatch()"><img src="img/lobby_btn_quick.png" alt="クイックマッチ"></button>
       <button class="lb-pop imgbtn" onclick="aiMatch()"><img src="img/lobby_btn_cpu.png" alt="CPU対戦"></button>
     </div>
+    <!-- CPU対戦で CPU が使うデッキ(client.js の showCpuDeckSelect) -->
+    <div class="lb-cpu-deck-row"><button type="button" class="lb-cpu-deck" id="cpuDeckBtn" onclick="showCpuDeckSelect()">CPUのデッキ：全部混ぜ ▼</button></div>
     <!-- 参加できる募集(lobby.js が入れる) -->
     <div id="lobbyRecruit" class="lb-recruit">
       <div class="lb-recruit-head"><img class="lb-chip-ic" src="img/lobby_icon_room.png" alt=""> 掲示板の募集 <b id="lobbyRecruitCount">-</b><span class="lb-online" id="lobbyOnline" hidden></span><button type="button" class="lb-info sm" data-help="recruit" aria-label="説明">i</button></div>
