@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 170;
+var CLIENT_V = 171;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE, specName: (function() { try { return localStorage.getItem('salvado_spec_name') === '1'; } catch (e) { return false; } })() }); // specName: 観戦している人に自分の名前を出すか(client/spectate.js)
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -427,7 +427,7 @@ function dismissCutin() {
 }
 
 // ==== カードボイス ====
-var CARD_VOICES = { zeratine: 'img/zeratine_voice.mp3', lead: 'img/lead_voice.mp3', daisuke_dare: 'img/daisuke_dare_voice.mp3', jun: 'img/jun_voice.wav', shinigami: 'img/shinigami_voice.wav', maoria: 'img/maoria_voice.wav', izuna: 'img/izuna_voice.wav', miiko: 'img/miiko_voice.wav', tomo: 'img/tomo_voice.wav', daria: 'img/daria_voice.wav', milia: 'img/milia_voice.wav', ark: 'img/ark_voice.wav', osananajimi: 'img/osananajimi_voice.wav', reichen: 'img/reichen_voice.mp3', sagi: 'img/sagi_voice.mp3', yuri: 'img/yuri_voice.mp3', lucia: 'img/lucia_voice.mp3', '99wari': 'img/99wari_voice.mp3', kanaria: 'img/kanaria_voice.mp3', impression_seigen: 'img/impression_seigen_voice.mp3', kyamakiri: 'img/kyamakiri_voice.mp3', salvado_cat_yarakashi: 'img/salvado_cat_yarakashi_voice.mp3', channel_sakujo: 'img/channel_sakujo_voice.mp3', kaera: 'img/kaera_voice.mp3', mamachari: 'img/mamachari_voice.mp3', jk_a: 'img/jk_a_voice.mp3', kanwa_kyuudai: 'img/kanwa_kyuudai_voice.mp3', kikaku_botsu: 'img/kikaku_botsu_voice.mp3', asaki: 'img/asaki_voice.mp3', shiko_touchou: 'img/shiko_touchou_voice.mp3', shueki_teishi: 'img/shueki_teishi_voice.mp3', onna_joushi: 'img/onna_joushi_voice.mp3', suisosui: 'img/suisosui_voice.mp3', seitokaichou: 'img/seitokaichou_voice.mp3', azusa: 'img/azusa_voice.mp3', dansou: 'img/dansou_voice.mp3', rena: 'img/rena_voice.mp3', super_chat: 'img/super_chat_voice.mp3', douga_sakujo: 'img/douga_sakujo_voice.mp3', douga_fukugen: 'img/douga_fukugen_voice.mp3', douga_henshuu: 'img/douga_henshuu_voice.mp3', imouto: 'img/imouto_voice.mp3', mensetsu_kan: 'img/mensetsu_kan_voice.mp3', katorina: 'img/katorina_voice.mp3', kawauso: 'img/kawauso_voice.mp3', kawauso_kawauso: 'img/kawauso_kawauso_voice.mp3', kawauso_kawaiso: 'img/kawauso_kawaiso_voice.mp3', orion: 'img/orion_voice.mp3', holy_sword: 'img/holy_sword_voice.mp3', captain_joe: 'img/captain_joe_voice.mp3', black_vortex: 'img/black_vortex_voice.mp3', yandere: 'img/yandere_voice.mp3', menhera: 'img/menhera_voice.mp3' };
+var CARD_VOICES = { zeratine: 'img/zeratine_voice.mp3', lead: 'img/lead_voice.mp3', daisuke_dare: 'img/daisuke_dare_voice.mp3', jun: 'img/jun_voice.wav', shinigami: 'img/shinigami_voice.wav', maoria: 'img/maoria_voice.wav', izuna: 'img/izuna_voice.wav', miiko: 'img/miiko_voice.wav', tomo: 'img/tomo_voice.wav', daria: 'img/daria_voice.wav', milia: 'img/milia_voice.wav', ark: 'img/ark_voice.wav', osananajimi: 'img/osananajimi_voice.wav', reichen: 'img/reichen_voice.mp3', sagi: 'img/sagi_voice.mp3', yuri: 'img/yuri_voice.mp3', lucia: 'img/lucia_voice.mp3', '99wari': 'img/99wari_voice.mp3', kanaria: 'img/kanaria_voice.mp3', impression_seigen: 'img/impression_seigen_voice.mp3', kyamakiri: 'img/kyamakiri_voice.mp3', salvado_cat_yarakashi: 'img/salvado_cat_yarakashi_voice.mp3', channel_sakujo: 'img/channel_sakujo_voice.mp3', kaera: 'img/kaera_voice.mp3', mamachari: 'img/mamachari_voice.mp3', jk_a: 'img/jk_a_voice.mp3', kanwa_kyuudai: 'img/kanwa_kyuudai_voice.mp3', kikaku_botsu: 'img/kikaku_botsu_voice.mp3', asaki: 'img/asaki_voice.mp3', shiko_touchou: 'img/shiko_touchou_voice.mp3', shueki_teishi: 'img/shueki_teishi_voice.mp3', onna_joushi: 'img/onna_joushi_voice.mp3', suisosui: 'img/suisosui_voice.mp3', seitokaichou: 'img/seitokaichou_voice.mp3', azusa: 'img/azusa_voice.mp3', dansou: 'img/dansou_voice.mp3', rena: 'img/rena_voice.mp3', super_chat: 'img/super_chat_voice.mp3', douga_sakujo: 'img/douga_sakujo_voice.mp3', douga_fukugen: 'img/douga_fukugen_voice.mp3', douga_henshuu: 'img/douga_henshuu_voice.mp3', imouto: 'img/imouto_voice.mp3', mensetsu_kan: 'img/mensetsu_kan_voice.mp3', katorina: 'img/katorina_voice.mp3', kawauso: 'img/kawauso_voice.mp3', kawauso_kawauso: 'img/kawauso_kawauso_voice.mp3', kawauso_kawaiso: 'img/kawauso_kawaiso_voice.mp3', orion: 'img/orion_voice.mp3', holy_sword: 'img/holy_sword_voice.mp3', captain_joe: 'img/captain_joe_voice.mp3', black_vortex: 'img/black_vortex_voice.mp3', yandere: 'img/yandere_voice.mp3', menhera: 'img/menhera_voice.mp3', steil: 'img/steil_voice.mp3', atria: 'img/atria_voice.mp3' };
 var _audioCtx = null;
 var _bgmGain = null;
 function _getAudioCtx() {
@@ -468,10 +468,37 @@ var _currentVoice = null;
 // 能力のボイス。ゼラチネは能力が2つあるので、効果の説明文(分裂/捕食)で鳴らし分ける
 var ZERATINE_ABILITY_VOICES = { split: 'img/zeratine_split_voice.mp3', eat: 'img/zeratine_eat_voice.mp3' };
 // 聖剣の破壊は、聖剣を持っている勇者の声で鳴らす(2026-11-13 ケーさん)。専用の声が無い勇者は、その勇者の能力の声→登場の声の順で代用
-var HOLY_SWORD_VOICES = { orion: 'img/holy_sword_orion_voice.mp3', tomo: 'img/holy_sword_tomo_voice.mp3', maoria: 'img/holy_sword_maoria_voice.mp3', milia: 'img/holy_sword_milia_voice.mp3' };
+var HOLY_SWORD_VOICES = { orion: 'img/holy_sword_orion_voice.mp3', tomo: 'img/holy_sword_tomo_voice.mp3', maoria: 'img/holy_sword_maoria_voice.mp3', milia: 'img/holy_sword_milia_voice.mp3', steil: 'img/steil_holy_sword_voice.mp3' };
 var JOE_ABILITY_VOICES = { shark: 'img/captain_joe_shark_voice.mp3', buff: 'img/captain_joe_buff_voice.mp3' };
+// アトリアも能力が2つ(応援1の回復/応援3の蘇生)。回復はサーバーが付ける印(abilityId)、蘇生は知らせの文(「〜 蘇生」)で見分ける(2026-12-01 ケーさんが声を選んだ)
+var ATRIA_ABILITY_VOICES = { heal: 'img/atria_heal_voice.mp3', regen: 'img/atria_regen_voice.mp3' };
+// 聖剣が付いた瞬間の声(2026-12-01 ケーさん: ステイルは聖剣を付けた時に「いくぞ、魔王！」)。声は聖剣の破壊と同じ HOLY_SWORD_VOICES を使う。
+// 場のカードの聖剣が増えたのを、前の盤面との差で見つける。前の盤面にいなかったカード(対戦の最初・入り直し・観戦の途中参加)では鳴らさない。
+// ほかの勇者にも付けた時の声が欲しくなったら、この一覧に足す
+var HOLY_SWORD_ATTACH_VOICE_IDS = ['steil'];
+var _swordSeen = null; // uid → 付いている聖剣の枚数(前の盤面)。null=まだ盤面を見ていない
+function swordAttachVoice(state) {
+  var now = {}, hit = null;
+  [state && state.me, state && state.opp].forEach(function(pl) {
+    ((pl && pl.field) || []).forEach(function(f) {
+      if (!f || f.uid == null || HOLY_SWORD_ATTACH_VOICE_IDS.indexOf(f.id) < 0) return;
+      var n = (f.enchantments || []).filter(function(e) { return e && e.id === 'holy_sword'; }).length;
+      now[f.uid] = n;
+      if (_swordSeen && Object.prototype.hasOwnProperty.call(_swordSeen, f.uid) && n > _swordSeen[f.uid]) hit = f.id;
+    });
+  });
+  _swordSeen = now;
+  return hit && HOLY_SWORD_VOICES[hit] ? { cardId: hit, url: HOLY_SWORD_VOICES[hit] } : null;
+}
 function abilityVoiceFor(data) {
   if (!data || !data.cardId) return null;
+  if (data.cardId === 'atria') {
+    var ta = String(data.text || '');
+    if (data.abilityId === 'atria_heal') return ATRIA_ABILITY_VOICES.heal;
+    if (ta.indexOf('蘇生') >= 0) return ATRIA_ABILITY_VOICES.regen;
+    if (ta.indexOf('全回復') >= 0) return ATRIA_ABILITY_VOICES.heal;
+    return null; // それ以外は登場の声
+  }
   if (data.cardId === 'zeratine') {
     // サーバーが付ける能力の印(abilityId)で選ぶ。無い時だけ説明文で判定(古いサーバーとの組み合わせ用)
     if (data.abilityId === 'zeratine_split') return ZERATINE_ABILITY_VOICES.split;
@@ -1019,6 +1046,7 @@ function applyPlayerNames() {
 }
 socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr, spectator: _sp }) => {
   window._isSpectator = !!_sp; // 観戦中(見るだけ・手札は伏せる。client/spectate.js)
+  _swordSeen = null; // 新しい対戦: 聖剣が付いた時の声は、最初の盤面では鳴らさない
   if (!_sp && window.Spectate && Spectate.cleanup) Spectate.cleanup(); // 観戦の表示(操作ボタンを隠す印・「観戦中」)が残らないように
   _qmRetryCancel(); // 別の対戦が始まった: 自動の探し直しはやめる
   _setQuickMatchUI(false);
@@ -1082,6 +1110,7 @@ socket.on('stateUpdate', (state) => {
   myState = state;
   if (state.phase !== 'start') showScreen('gameScreen');
   render();
+  { var _sv = swordAttachVoice(state); if (_sv) playVoice(_sv.cardId, _sv.url); } // 聖剣が付いた瞬間の声(ステイル)
   _checkTimerFreeze();
   if (window._waitingModal && !state.hasPendingPrompt) { closeModal(); window._waitingModal = false; }
   // 何かの表示がプロンプトのモーダルを消してしまった場合の自己回復（進行不能の保険）
@@ -1654,7 +1683,7 @@ var CARD_FULL_TEXT = {
   'menhera': '場(お互い)にいる『ヒロイン』属性を持つキャラ1体につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「私以外の女と話さないで」</span>',
   'steil': '<span class="card-flavor">「僕は勇者ステイル！ お前を倒す者の名だ！」</span>',
   'membership': 'このカードの効果は打ち消されず、割り込みもできない。<br>あなたの手札からカードを1枚選び、そのカードのコストを支払って使用する。そのカードの効果も打ち消されず、割り込みもできない。<br><br><span class="card-flavor">「課金で手に入る、あなただけの限定コンテンツにゃ！」</span>',
-  'atria': '<span class="cost-inline">【応援1】：</span>味方の投稿キャラ1体の蓄積ダメージを0にする。<br>自分の場の他の投稿キャラが破壊される時、<span class="cost-inline">【応援3】</span>でそのキャラを<span class="keyword">蘇生</span>できる。<br>自分の場の『主人公』属性を持つキャラが戦闘ダメージを受けるたび、このカードの攻撃を永続的に<span class="keyword">+100</span>する。<br><br><span class="card-flavor">「素晴らしい。回復します」</span>',
+  'atria': '<span class="cost-inline">【応援1】：</span>味方の投稿キャラ1体の蓄積ダメージを0にする。<br>このカード以外の自分の投稿キャラが破壊される時、<span class="cost-inline">【応援3】</span>を支払って、そのキャラを<span class="keyword">蘇生</span>できる。<br>自分の『主人公』属性を持つキャラが戦闘ダメージを受けるたび、このカードの攻撃を<span class="keyword">+100</span>する(このカードが場にいる間ずっと)。<br><br><span class="card-flavor">「素晴らしい。回復します」</span>',
   'yandere': '自分のゴミ箱にある『主人公』属性を持つカード1枚につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「あなたは私のことだけを見ていてくださいね」</span>',
   'token_shark': '「冥海主 キャプテン・ジョー」で出てくる『魔物』属性のトークン。デッキには入れられない。',
   'seitokaichou': '<span class="keyword">油断しない</span>（攻撃してもタップしない）<br>登場時、カードを1枚ドローする。<br><br><span class="card-flavor">「規律は守ってもらいます」</span>',
@@ -2692,7 +2721,7 @@ var DECK_CARDS = [
   {id:'yandere',name:'ヤンデレヒロイン',cost:2,power:100,toughness:100,text:'自分のゴミ箱の主人公1枚につき攻撃+100',max:4},
   // --- 傷つくあなたが好き(2026-12 公開グループ ousatsu) ---
   {id:'steil',name:'勇者 ステイル',cost:4,power:400,toughness:400,text:'',max:2},
-  {id:'atria',name:'鏖殺公 アトリア',cost:5,power:400,toughness:200,text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',max:2},
+  {id:'atria',name:'鏖殺公 アトリア',cost:5,power:400,toughness:200,text:'【応援1】味方1体全回復/自分以外の味方の破壊時【応援3】で蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(場にいる間)',max:2},
   {id:'membership',name:'メンバーシップ限定コンテンツ',cost:2,text:'割り込み不可・打ち消し不可/手札のカード1枚を、そのコストを払って使う(そのカードも打ち消されず、割り込まれない)',max:2}
 ];
 
@@ -3088,7 +3117,7 @@ var CARD_DETAILS = {
   yandere: { name: 'ヤンデレヒロイン', desc: 'コスト2 攻撃100 HP100\n自分のゴミ箱の主人公1枚につき攻撃+100' },
   steil: { name: '勇者 ステイル', desc: 'コスト4 攻撃400 HP400' },
   membership: { name: 'メンバーシップ限定コンテンツ', desc: 'コスト2\n割り込み不可(打ち消しもできない)\n手札のカード1枚を、そのコストを払って使う\nそのカードも打ち消されず、割り込まれない' },
-  atria: { name: '鏖殺公 アトリア', desc: 'コスト5 攻撃400 HP200\n【応援1】: 味方1体のダメージ全回復\n他の味方の破壊時: 【応援3】で蘇生\n自分の主人公が戦闘ダメージを受けるたび 攻撃+100(永続)' },
+  atria: { name: '鏖殺公 アトリア', desc: 'コスト5 攻撃400 HP200\n【応援1】: 味方1体のダメージ全回復\n自分以外の味方の破壊時: 【応援3】で蘇生\n自分の主人公が戦闘ダメージを受けるたび 攻撃+100(場にいる間)' },
   lucia: { name: 'ドラゴン娘 ルシア', desc: 'コスト4 攻撃200 HP200\n【応援3】(1ターンに1度): ターン終了時まで+300/+300, 飛行\n【応援5】+T: 自身以外の全キャラに200ダメージ\n「なあ、アルス。こいつ食べていい？」' },
   dansou: { name: '男装系ヒロイン', desc: 'コスト3 攻撃' + 100 + ' HP' + 300 + '\n【応援3】攻撃+200\n「まぁ僕は女だけどね？」' },
   gomo: { name: 'ごも', desc: 'コスト4\nデッキからヒロイン2枚サーチ' },
