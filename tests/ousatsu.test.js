@@ -92,7 +92,7 @@ async function fight(gs, prompts, atk, assign) {
   { const q = QUESTS.find(x => x.id === 'quest_11'); const gs = new GameState('q'); gs.log = () => {}; gs.toast = () => {}; quiet(() => gs.initQuest('quest_11', JSON.parse(fs.readFileSync(path.join(__dirname, 'deck60.json'), 'utf8'))));
     const c = gs.G.players[1], m = gs.G.players[0];
     ok(c.field.map(x => x.id).join() === 'steil,atria' && c.field.every(x => x.enchantments.length === 0), 'A16) quest_11 の場: エンチャントなしのステイルとアトリア');
-    ok(m.life === 1000 && m.mana.length === 4 && c.life === 1000 && c.mana.length === 4 && q.release === 'ousatsu' && q.reward.unlockCards.join() === 'steil,atria', 'A16) LP1000同士・応援4同士・報酬2枚');
+    ok(m.life === 1000 && m.mana.length === 4 && c.life === 1000 && c.mana.length === 4 && q.release === 'ousatsu' && q.reward.unlockCards.join() === 'steil,atria,membership', 'A16) LP1000同士・応援4同士・報酬2枚');
     ok(c.hand.length === 7 && c.hand.slice(0, 4).map(x => x.id).join() === 'holy_sword,miiko,reichen,healthy_sleep', 'A16) 敵の手札: 聖剣・ミーコ・レイチェン・健康的な生活＋山札から3枚');
     const cl = fs.readFileSync(path.join(ROOT, 'client/client.js'), 'utf8').split('\n').find(l => l.includes("{ id: 'quest_11'")) || '';
     ok(cl.includes("name: '" + q.name + "'") && cl.includes('difficulty: ' + q.difficulty) && cl.includes('（自LP1000/応援4 | 敵LP1000/応援4）') && cl.includes("release: 'ousatsu'"), 'A16) 名前・星・数字が client.js とそろっている'); }

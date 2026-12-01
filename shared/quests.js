@@ -150,7 +150,7 @@ const QUESTS = [
       hand: ['holy_sword', 'miiko', 'reichen', 'healthy_sleep'],
       handFill: 7
     },
-    reward: { unlockCards: ['steil', 'atria'] }
+    reward: { unlockCards: ['steil', 'atria', 'membership'] }
   }
 ];
 

@@ -42,7 +42,7 @@ const pickOf = id => p => (p.type === 'membership_pick' ? { idx: (p.data.targets
 
 (async () => {
   { const m = CARD_DB.find(c => c.id === 'membership');
-    ok(m && m.type === 'support' && m.cost === 2 && m.speed === 'sorcery' && m.subtype.join() === '規約' && m.deckMax === 2 && m.release === 'ousatsu' && m.copies === undefined && m.acquire === 'free', 'M1) カードの中身: サポート・規約・コスト2・割り込みでは使えない・2枚まで・公開グループ ousatsu・既定の山札に入らない・クエスト報酬ではない'); }
+    ok(m && m.type === 'support' && m.cost === 2 && m.speed === 'sorcery' && m.subtype.join() === '規約' && m.deckMax === 2 && m.release === 'ousatsu' && m.copies === undefined && m.acquire === 'quest', 'M1) カードの中身: サポート・規約・コスト2・割り込みでは使えない・2枚まで・公開グループ ousatsu・既定の山札に入らない・クエスト報酬(quest_11。ステイル・アトリアと同じ)'); }
 
   // まず比べる元: ふつうに出すと、相手(動画削除を持っている)に割り込みの確認が出る
   { const { gs, prompts, P, O } = setup(); P.hand = [mc('kaera')]; O.hand = [mc('douga_sakujo')];
@@ -150,16 +150,19 @@ const pickOf = id => p => (p.type === 'membership_pick' ? { idx: (p.data.targets
     let r = null; ai.respond = x => { r = x; }; quiet(() => ai.handlePrompt('membership_pick', { targets: [{ idx: 1, id: 'kaera' }] })); ai.stop();
     ok(!played.includes('membership') && r && r.idx === -1, 'M20) CPU はこのカードを使わない(聞かれてもやめる)。出したのは: ' + (played.join() || 'なし')); }
 
-  // デッキに入れられるのは、公開されてから・2枚まで・だれでも(クエスト報酬ではない)
+  // デッキに入れられるのは、公開されてから・quest_11 をクリアして解除した人だけ・2枚まで(2026-12-02 オーナー: 入手はステイル・アトリアと同じ)
   { const V = require(path.join(ROOT, 'server/deckValidation.js')); const Release = require(path.join(ROOT, 'server/release.js'));
     const deck60 = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'deck60.json'), 'utf8'));
     const withM = n => { const d = deck60.map(x => ({ id: x.id, count: x.count })); let left = n; for (const e of d) { while (left > 0 && e.count > 1) { e.count--; left--; } } d.push({ id: 'membership', count: n }); return d; };
     Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
     const closed = V.validateDeck('p_x', withM(2), new Set()).ok;
     Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: true } });
-    const open2 = V.validateDeck('p_x', withM(2), new Set()).ok, open3 = V.validateDeck('p_x', withM(3), new Set()).ok;
+    const got = new Set(['membership']);
+    const locked2 = V.validateDeck('p_x', withM(2), new Set()).ok, open2 = V.validateDeck('p_x', withM(2), got).ok, open3 = V.validateDeck('p_x', withM(3), got).ok;
+    const closedGot = (() => { Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } }); const v = V.validateDeck('p_x', withM(2), got).ok; Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: true } }); return v; })();
+    const q11 = require(path.join(ROOT, 'shared/quests.js')); const rw = ((q11.QUESTS || q11).find(x => x.id === 'quest_11').reward.unlockCards || []);
     Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
-    ok(closed === false && open2 === true && open3 === false, 'M21) デッキ: 公開前は入れられない / 公開後はだれでも2枚まで(3枚は不可)'); }
+    ok(closed === false && closedGot === false && locked2 === false && open2 === true && open3 === false && rw.indexOf('membership') >= 0, 'M21) デッキ: 公開前は入れられない / 公開後も quest_11 をクリアするまでは入れられない / クリアした人は2枚まで(3枚は不可) / quest_11 の報酬に入っている'); }
 
   console.log(fails ? 'RESULT FAIL ' + fails : 'RESULT ALL PASS'); process.exit(fails ? 1 : 0);
 })();

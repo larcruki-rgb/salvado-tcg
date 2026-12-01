@@ -586,7 +586,7 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - 公開前のカードを隠す所（12/1 に足した。今後の新カードにも効く）: ①掲示板の「カードを添付」の一覧と、添付つきの投稿（`client/board.js` の `cards()`・`server/board.js`。配布済みアプリ向けには `shared/cards.js` の `hideUnreleasedInBoardPicker` が描かれた一覧から外す） ②公開前のカードが入ったデッキの対戦は観戦できない（`Spectate.watchable`）
 
 ## メンバーシップ限定コンテンツ（2026-12-01 実装。client v170）
-- オーナー(12/1):「メンバーシップ限定カードも新カードと同時に出す。絵はまだ出来ていない」→ 公開グループはステイル・アトリアと同じ `ousatsu`。クエスト報酬ではなく、公開と同時にだれでも使える（`acquire` なし。変えるならオーナーに確認）。
+- オーナー(12/1):「メンバーシップ限定カードも新カードと同時に出す。絵はまだ出来ていない」→ 公開グループはステイル・アトリアと同じ `ousatsu`。**入手はステイル・アトリアと同じ quest_11 の報酬**（`acquire:'quest'`。2026-12-02 オーナー「アトリアとかと一緒でOK」。client v174。12/1 の時点は「公開と同時にだれでも使える」で作っていた）。報酬の一覧は `shared/quests.js` の quest_11 と `client/client.js` の QUESTS（アプリ同梱。報酬の文は「新カード3枚」）の両方にある。
 - 仕様の元: まっきーにさんの説明書（Downloads/メンバーシップ限定コンテンツ_ワーカー用.zip）＋オーナーの裁定（11/26・11/28）。サポート・規約・コスト2・2枚まで・自分の番でスタックが空の時だけ（`speed:'sorcery'`）。
 - **動き**: 手札のこのカードを使う → スタックに積まず、すぐ `membership_pick`（使うカードを選ぶ画面）。選んだ時に、このカードの応援2を払ってゴミ箱へ送り、選んだカードを `playCard(p, idx, true)` でふつうに使う（応援・追加のLP・まっきーにの払い方・対象選びは、ふだんと同じ処理に乗る）。キャンセル・一覧に無い番号は、何も払わず手札に残る。
 - **「打ち消されず、割り込まれない」**: `gs._noChain = true` の間、`_canChainRespond` が常に false（割り込みのサポート・起動能力・打ち消しの確認が、だれにも出ない）。印は `_clearNoChainIfIdle()` が外す＝質問なし・スタック空・解決の確認待ちなし、になった時。盤面を配る時（`broadcastState`）と、新しい操作の入口（playCard・activateAbility・startCombat・confirmAttack・placeMana・startTurn・endTurn）の両方で確かめる。**外し忘れると、その後の全部に割り込めなくなる**ので、入口を足す時はここも足す。

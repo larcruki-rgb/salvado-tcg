@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 173;
+var CLIENT_V = 174;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE, specName: (function() { try { return localStorage.getItem('salvado_spec_name') === '1'; } catch (e) { return false; } })() }); // specName: 観戦している人に自分の名前を出すか(client/spectate.js)
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -816,7 +816,7 @@ var QUESTS = [
   { id: 'quest_08', name: '大食冠ゼラチネを撃破せよ', description: '分裂と捕食をくり返すゼラチネと、店主リードが待ち受ける。主人公は「ダイスケ」に変えられる！（自LP1000/応援6 | 敵LP1000）', difficulty: 3, reward: ['zeratine', 'lead', 'daisuke_dare'], rewardText: 'クリア報酬: 新カード3枚が使えるようになる（大食冠 ゼラチネ / 店主 リード / ダイスケ誰その男）' },
   { id: 'quest_09', name: 'かわうそ本当にかわいそ', description: 'かわうそ3体が待ち受ける。増え続けるかわうそが、すべてあなたへのダメージに変わる！（自LP1000/応援5 | 敵LP1000/応援8）', difficulty: 3, release: 'kawauso', reward: ['kawauso', 'kawauso_kawauso', 'kawauso_kawaiso'], rewardText: 'クリア報酬: 新カード3枚が使えるようになる（かわうそ / かわうそかわうそ / かわうそかわいそ）' },
   { id: 'quest_10', name: '愛が重すぎる海賊船', description: 'サメ魔物を呼び続けるキャプテン・ジョーと、身代わりになるブラックヴォルテックス号が待ち受ける。メンヘラ・ヤンデレ・勇者オリオンも敵に回る！（自LP1000/応援7 | 敵LP1000/応援6）', difficulty: 4, release: 'maou13', reward: ['orion', 'holy_sword', 'captain_joe', 'black_vortex', 'menhera', 'yandere'], rewardText: 'クリア報酬: 新カード6枚が使えるようになる（自覚なき勇者 オリオン / 勇者の聖剣 / 冥海主 キャプテン・ジョー / ブラックヴォルテックス号 / メンヘラヒロイン / ヤンデレヒロイン）' },
-  { id: 'quest_11', name: '傷つくあなたが好き', description: '勇者ステイルが、アトリアの力で何度でも立ち上がる。傷つくほどにアトリアは強くなる！（自LP1000/応援4 | 敵LP1000/応援4）', difficulty: 4, release: 'ousatsu', reward: ['steil', 'atria'], rewardText: 'クリア報酬: 新カード2枚が使えるようになる（勇者 ステイル / 鏖殺公 アトリア）' }
+  { id: 'quest_11', name: '傷つくあなたが好き', description: '勇者ステイルが、アトリアの力で何度でも立ち上がる。傷つくほどにアトリアは強くなる！（自LP1000/応援4 | 敵LP1000/応援4）', difficulty: 4, release: 'ousatsu', reward: ['steil', 'atria', 'membership'], rewardText: 'クリア報酬: 新カード3枚が使えるようになる（勇者 ステイル / 鏖殺公 アトリア / メンバーシップ限定コンテンツ）' }
 ];
 var PUZZLES = [
   { id: 'puzzle_01', name: 'はじめての詰め', description: 'このターンで相手のLPを0にせよ！' },
