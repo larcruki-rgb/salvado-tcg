@@ -855,8 +855,24 @@ class GameState extends EventEmitter {
   // 「手札のカード1枚を、そのコストを払って使う。そのカードは打ち消されず、割り込まれない」。このカードの応援2は、選んだ時に一緒に払う。
   // 選べないカードは一覧に出さない(選ばせてから弾くと、応援だけ払って何も起きない・止まる、の元になる):
   //   応援が「2＋そのカードのコスト」に足りない(まっきーには、クリエイター2枚を捨てる払い方でもよい) / LPを払えない(99割=900・山岩ヤシロ=500) /
-  //   使っても空振りする(動画削除=打ち消す対象が無い・かわうそかわいそ=かわうそがいない・動画復元=出せるキャラがいない・付け先の無いエンチャント) /
+  //   使っても空振りする(動画削除=打ち消す対象が無い・かわうそかわいそ=かわうそがいない・動画復元=出せるキャラがいない・付け先の無いエンチャント・対象のいない対象つきサポート) /
   //   同名制限で出せないキャラ / このカード自身(2枚目も)
+  // 対象が要るサポートに、今、対象がいるか。いないまま使うと「対象なし」で何も起きずにカードと応援を失う(ふつうに使う時はそれでよいが、
+  // メンバーシップ限定コンテンツの一覧には出さない)。条件は SUPPORT_EFFECTS の各カードの「対象なし」の判定と同じにしてある。
+  // **対象が要るサポートを新しく作った時・対象の条件を変えた時は、ここも直す**(tests/membership.test.js の M22 が見ている)
+  _supportHasTarget(h, p) {
+    const o = p === 0 ? 1 : 0, F = this.G.players;
+    const free = f => f.type === 'creature' && !f.enchantments?.some(e => e.id === 'alminium'); // アルミホイル付きは対象にできない
+    switch (h.id) {
+      case 'kikaku_botsu': case 'salvado_cat_yarakashi': return F[0].field.some(free) || F[1].field.some(free); // どちらかの場のキャラ
+      case 'douga_henshuu': return F[o].field.some(free);                                                      // 相手の場のキャラ
+      case 'super_chat': case 'akapo': return F[p].field.some(free);                                           // 自分の場のキャラ
+      case 'seishun_kiben': case 'seishun': return this._legalHandHeroCandidates(p).length > 0;                // 手札の、今出せる主人公・ヒロイン
+      case 'salvado_cat': return F[p].deck.some(d => d.subtype && d.subtype.some(s => ['クリエイター', '管理者', 'ディレクター', 'ライター', 'イラストレーター', '声優'].includes(s))); // 山札のクリエイター
+      case 'daisuke_dare': return F[0].field.concat(F[1].field).some(f => f.type === 'creature' && this.hasSubtype(f, '主人公')); // 場の主人公
+      default: return true;
+    }
+  }
   _membershipCandidates(p, self) {
     const P = this.G.players[p], av = this.avMana(p), base = self ? self.cost : 2;
     const CREATOR = ['クリエイター', '管理者', 'ディレクター', 'ライター', 'イラストレーター', '声優'];
@@ -874,6 +890,7 @@ class GameState extends EventEmitter {
         if (h.abilities.includes('counterspell')) return; // スタックが空の時にしか使えないので、打ち消す対象が無い
         if (h.abilities.includes('grave_play') && this._legalGraveCreatureCandidates(p).length === 0) return;
         if (h.abilities.includes('sacrifice_kawauso') && this._kawausoOnField(p).length === 0) return;
+        if (!this._supportHasTarget(h, p)) return; // 対象が要るのに対象がいない(企画ボツ・動画編集・投げ銭・あかぽ・猫のやらかし・青春詭弁・サルベド猫・ダイスケ誰その男)
       }
       out.push({ idx, id: h.id, name: h.name, cost: h.cost, total: base + h.cost, type: h.type, alt: !byMana });
     });

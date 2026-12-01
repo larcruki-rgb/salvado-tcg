@@ -88,6 +88,25 @@ const pickOf = id => p => (p.type === 'membership_pick' ? { idx: (p.data.targets
     P.mana.forEach((m, i) => { m.manaTapped = i >= 5; }); const e = gs._membershipCandidates(0, self).map(t => t.id + ':' + t.total).join();
     ok(d === 'kawauso_kawaiso,douga_fukugen,99wari,yashiro,steil' && e === 'kawauso_kawaiso:3', 'M11) 条件がそろえば出る / 応援が「2＋コスト」に足りないものは出ない(応援5の時: ' + e + ')'); }
 
+  // 対象が要るサポート: 対象がいない時は一覧に出さない(出すと、選んだ後に「対象なし」で応援とカードを失う)
+  { const TARGETED = ['kikaku_botsu', 'salvado_cat_yarakashi', 'douga_henshuu', 'super_chat', 'akapo', 'seishun_kiben', 'salvado_cat', 'daisuke_dare'];
+    const mk = () => { const x = setup(14); const self = mc('membership'); x.P.hand = [self].concat(TARGETED.map(mc)); return Object.assign(x, { self, list: () => x.gs._membershipCandidates(0, self).map(t => t.id) }); };
+    const a = mk(); const none = a.list();
+    const b = mk(); b.P.field = [ready('kaera')]; const mine = b.list();          // 自分の場にキャラ(主人公ではない)
+    const c = mk(); c.O.field = [ready('kaera')]; const theirs = c.list();        // 相手の場にキャラ
+    const d = mk(); d.O.field = [ready('steil')]; const hero = d.list();          // 相手の場に主人公
+    const e = mk(); e.P.hand.push(mc('steil')); const kiben = e.list();           // 手札に出せる主人公
+    const f = mk(); f.P.deck = [mc('komi')]; const cat = f.list();                // 山札にクリエイター
+    const g = mk(); const al = ready('kaera'); al.enchantments.push({ id: 'alminium', src: mc('alminium') }); g.O.field = [al]; const alm = g.list(); // アルミホイル付きだけ
+    ok(none.length === 0 && mine.join() === 'kikaku_botsu,salvado_cat_yarakashi,super_chat,akapo' && theirs.join() === 'kikaku_botsu,salvado_cat_yarakashi,douga_henshuu' && hero.includes('daisuke_dare') && !theirs.includes('daisuke_dare')
+      && kiben.includes('seishun_kiben') && kiben.includes('steil') && cat.join() === 'salvado_cat' && alm.length === 0,
+      'M22) 対象が要るサポートは、対象がいる時だけ一覧に出る(場が空: ' + (none.join() || 'なし') + ' / 自分の場にキャラ: ' + mine.join() + ' / 相手の場にキャラ: ' + theirs.join() + ')'); }
+  // 一覧に出たサポートを選んで「対象なし」で終わる物が無いこと: 場が空の時に企画ボツを選ぼうとしても(番号を直に送っても)、何も払わない
+  { const { gs, prompts, P } = setup(); P.hand = [mc('membership'), mc('kikaku_botsu'), mc('kaera')];
+    quiet(() => gs.playCard(0, 0)); const offered = prompts[0].data.targets.map(t => t.id).join();
+    await settle(gs, prompts, p => (p.type === 'membership_pick' ? { idx: 1 } : undefined));
+    ok(offered === 'kaera' && untapped(P) === 9 && ids(P.hand) === 'membership,kikaku_botsu,kaera' && P.grave.length === 0, 'M23) 場が空の時、企画ボツは一覧に出ず、番号を直に送っても応援もカードも減らない'); }
+
   // 対象を選ぶサポート・エンチャントでも、相手に割り込みの確認が出ない
   { const { gs, prompts, P, O } = setup(); P.hand = [mc('membership'), mc('kikaku_botsu')]; O.hand = [mc('douga_sakujo')]; O.field = [ready('kaera')];
     quiet(() => gs.playCard(0, 0));
