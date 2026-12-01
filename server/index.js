@@ -585,7 +585,6 @@ io.on('connection', (socket) => {
     if (socket._startSeq !== _seq || socket.connected === false) return; // 待っている間に別の操作をした・切断した
     if (!flags.newUi167) { socket.emit('spectateFailed', { msg: '観戦はまだ使えません' }); return; } // 画面を出すスイッチが開くまでは使えない
     if (inLivePvp(socket)) { socket.emit('spectateFailed', { msg: '対戦中は観戦できません' }); return; } // 観戦に移ると今の対戦を捨てることになるので断る
-    Spectate.setHandsOn(flags.watchHands); // 手札を見せるスイッチ(閉じていたら、流す時に手札を抜く)
     const room = Spectate.findByWatchId(rooms, id);
     if (!room || !Spectate.joinable(room)) { socket.emit('spectateFailed', { msg: 'この対戦はもう終わっています' }); return; }
     if (room.spectators && room.spectators.size >= Spectate.MAX_WATCHERS && !room.spectators.has(socket)) { socket.emit('spectateFailed', { msg: 'この対戦は見ている人がいっぱいです' }); return; }
@@ -1298,7 +1297,8 @@ app.post('/api/app/meetups', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // ロビーの表示設定(管理用トークン): { newUi167: true/false, showPlayedToday: true/false, starterDeck: 'fantasy'|'lovecome'|'creator', newcardsTeaser: 'auto'|'off', newcardsWhen: '11/29(日)', newcardsGroup: 'kawauso'|'maou13' }
-Lobby.getFlags().then(f => Spectate.setHandsOn(f.watchHands)).catch(() => {}); // 観戦で手札を見せるスイッチを、起動時に読んでおく
+// 観戦で手札を見せるスイッチを、起動時に読む(読めるまでは閉じたまま。失敗したら5秒おきに読み直す)
+(function loadWatchHands() { Lobby.getFlags().then(f => Spectate.initHandsOn(f.watchHands)).catch(() => { const t = setTimeout(loadWatchHands, 5000); if (t.unref) t.unref(); }); })();
 app.get('/api/app/lobby-flags', async (req, res) => { res.set('Cache-Control', 'no-store'); try { res.json(await Lobby.getFlags()); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/app/lobby-flags', async (req, res) => {
   const token = process.env.BOARD_ADMIN_TOKEN || '';

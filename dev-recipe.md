@@ -539,6 +539,7 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - **おくらせ方**（`server/GameRoom.js` の `_toWatchers`）: 観戦者に送る物は全部ここを通る。おくらせる設定の時は、その場では送らず、中身を JSON の文字にして写し（`_watchPush`。後で盤面が変わっても写した時のまま）、`_watchQ` に「流す時刻つき」で並べる。時刻が来たら `_watchFlush` が写した順に流す。観戦者がいなくても写す（後から見始めた人に 100 秒前の盤面から見せるため。1人用の対戦は写さない）。
   - すぐ送る物（`{ now: true }`）: 見ている人の数 `watchInfo`、名前の出し方の変更 `specNames`（伏せ直した時にすぐ効くように）。対戦の中身は絶対にすぐ送らない。
   - 途中から見始めた人には、今の盤面ではなく「観戦者に見えている所」（最後に流した盤面 `_watchState`）を送る。まだ何も流れていない対戦（始まって100秒たっていない）は、`watchWait { sec, delay }` で「あと何秒で映るか」だけ知らせる。**`addWatcher` で今の盤面（`game.getStateForSpectator`）を送ってよいのは、おくらせない設定の時だけ。**
+  - 途中から見始めた人には、残り時間（turnTimer）を送らない（次の番の始まりから出る。観戦者には「止まった・動いた」を流していないので、途中からだと正しい残りを出せない）。
   - 配った直後の盤面は `start()` が1回写す（最初の操作まで盤面の知らせが出ないので、これが無いと最初に何も映らない）。
   - 本当の決着の後も、観戦者には 100 秒ぶん続きがある。その間は、一覧にも載せたまま（すぐ消すと、終わった事が先に分かる）・切れて見直す人も入れる（`Spectate.joinable`＝進行中、または `watchTail`＝終わっていて `_watchQ` に残りがある）。結果 `gameOver` も 100 秒後。
   - その間は部屋も消さない（`server/index.js` の、人が抜けた時の3か所と定期掃除で `Spectate.watchTail(room)` を見る。流し終えたら次の定期掃除＝60秒おきが消す）。**`/debug` の一覧に、終わった・人が0の部屋が最長で3分ほど残って見えるのは、これ。**
@@ -546,13 +547,13 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - **手札**: `GameState.getStateForSpectator(open)`。`open=true` の時だけ `me.hand`（席0）と `opp.hand`（席1）を入れ、`openHands=true` を付ける。`open` にするのは、おくれが 30 秒以上の時だけ（`GameRoom._watchOpen`、`Spectate.OPEN_MIN_MS`）。**おくれ無し・短いおくれで手札を流す道を作らないこと。**対戦のログ・手札の名前が入る知らせ（secret）・質問・peekHand は、手札を見せていても今までどおり送らない。
 - **設定**:
   - おくれの長さ: 環境変数 `WATCH_DELAY_MS`（既定 100000。0 や数字でない値＝おくらせない＋手札は伏せる＝12/1 朝までの動き。上限10分）。部屋ごとに、最初に使った時の値で固定。変えるには本番の環境変数を変えて再起動。
-  - 手札を見せるか: ロビーのスイッチ `watchHands`（既定 true）。`POST /api/app/lobby-flags {"watchHands": false}` で、その時から手札を抜いて流す（もう写してあった分も、流す時に抜く。`Spectate.stripHands`）。アプリの更新も再起動も要らない。メモリの値（`Spectate.setHandsOn`。はっきり true/false が来た時だけ変わる）は、起動時・スイッチを変えた時（検証と保存が済んでから）・だれかが観戦を始める時・ロビーが一覧を取る時に読み直す。
+  - 手札を見せるか: ロビーのスイッチ `watchHands`（既定 true）。`POST /api/app/lobby-flags {"watchHands": false}` で、その時から手札を抜いて流す（もう写してあった分も、流す時に抜く。`Spectate.stripHands`）。アプリの更新も再起動も要らない。メモリの値を変えるのは2か所だけ: 管理用の変更（`Spectate.setHandsOn`。検証と保存が済んでから）と、起動時の読み出し（`Spectate.initHandsOn`。まだ誰も値を決めていない時だけ入る。読めるまでは閉じたままで、失敗したら5秒おきに読み直す）。**ロビーの取得や観戦の開始のたびに設定を読んで入れ直さないこと**（読んでいる最中に管理者が閉じると、古い「開」で上書きされる。Codex 指摘）。サーバーが2台以上になったら、この持ち方は作り直す。
 - **画面**（`client/spectate.js`・`client/opp_hand_display.js`）: 盤面に `openHands` が付いている時だけ表向きにする（付いていなければ今までどおり裏向き＝スイッチを閉じた時もアプリはそのまま動く）。
   - 手前（席0）の手札は `render()` が描いた表向きのまま。触ると説明が出るだけ（操作は送られない）。
   - 奥（席1）の手札は、上の小さい裏面の列（`#oppHandCards`）に絵を表向きで並べる（`window._specOppHand` → `OppHandDisplay.update()`）。列をタップすると、上のバーの下に大きく開く（`#specOppPanel`、`Spectate.toggleOppHand`。開いたままにするかは端末に覚える＝localStorage `salvado_spec_opp`）。
   - まだ映っていない間は「まもなく映ります　あと N 秒」（`#specWait`）。観戦中の札に「100秒おくれ」。ロビーの「いま対戦中」の説明は、一覧の `delay / open` で変わる（手札も見える・100秒おくれ／見るだけ・100秒おくれ／見るだけ・手札は見えません）。
 - **名前入りのログ**（`_logNamed`）: おくらせる時は席と文だけ写し（`logNamed`）、名前は流す時の設定で入れる（写した後に名前を伏せ直した人の名前が、後から流れるログに出ないように）。一覧の「Nターン目」も、観戦者に見えている所のターン（`room._watchTurn`）。
-- **テスト**: `tests/spectate_delay.test.js`（D1〜D25・C1〜C7。にせの時計 `Spectate._setClock` と `_watchFlush` で進める）。`tests/spectate.test.js` は先頭で `WATCH_DELAY_MS=0` にして「おくらせない設定」の決まりを見ている。通し `tests/spectate.e2e.js` も `WATCH_DELAY_MS=0` でサーバーを立てて回す。
+- **テスト**: `tests/spectate_delay.test.js`（D1〜D27・C1〜C7。にせの時計 `Spectate._setClock` と `_watchFlush` で進める）。`tests/spectate.test.js` は先頭で `WATCH_DELAY_MS=0` にして「おくらせない設定」の決まりを見ている。通し `tests/spectate.e2e.js` も `WATCH_DELAY_MS=0` でサーバーを立てて回す。
 - **入れた版**: client v172（アプリ同梱）。サーバーだけ先に出しても、古い画面（v171 以前の観戦画面はまだ誰にも配っていない）で困る人はいない。
 
 ## 出せなかった手札のカードの知らせは本人にだけ（2026-12-01、オーナー「直して」）

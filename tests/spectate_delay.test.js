@@ -18,6 +18,12 @@ const GAME_EVS = ['stateUpdate', 'turnScreen', 'toast', 'resolveResults', 'chain
 const gameEvs = s => s.got.filter(g => GAME_EVS.includes(g[0]));
 // にせの時計(待たせておいた物は、時計を進めてから _watchFlush で流す)
 let T = 5000000; Spectate._setClock(() => T);
+// 手札のスイッチ: 起動して設定を読めるまでは閉じている。読めたら入る。管理者が変えた後は、遅れて届いた起動時の読み出しで上書きされない
+const sw = (() => { const p = require.resolve(path.join(ROOT, 'server/spectate.js')); const keep = require.cache[p]; delete require.cache[p]; const F = require(p); require.cache[p] = keep;
+  const a = F.handsOn(); F.initHandsOn(undefined); const b = F.handsOn(); F.initHandsOn(true); const c = F.handsOn(); F.setHandsOn(false); F.initHandsOn(true); const d = F.handsOn();
+  const G = (() => { delete require.cache[p]; const m = require(p); require.cache[p] = keep; return m; })(); G.setHandsOn(false); G.initHandsOn(true); const e = G.handsOn();
+  return { a, b, c, d, e }; })();
+Spectate.initHandsOn(true); // サーバーは起動時に設定を読んで入れる(既定は「見せる」)
 
 (async () => {
   { const x = pvp('たろう', 'はなこ'); const P0 = x.gs.G.players[0], P1 = x.gs.G.players[1]; await wait(30);
@@ -43,8 +49,7 @@ let T = 5000000; Spectate._setClock(() => T);
     const w2 = sock(); x.room.addWatcher(w2); const j2 = evs(w2, 'joined')[0], st2 = evs(w2, 'stateUpdate');
     ok(j2.turn === s1.turn && j2.currentPlayer === s1.cp && st2.length === 1 && uids(st2[0].me.hand) === hand0 && uids(st2[0].opp.hand) === hand1 && st2[0].cp === cp && evs(w2, 'watchWait').length === 0 && drawn.every(c => !hasCard(JSON.stringify(w2.got), c)),
       'D7) 途中から見始めた人には、今の盤面ではなく、観戦者に見えている所の盤面が届く');
-    const tt = evs(w2, 'turnTimer')[0];
-    ok(!tt || (tt.remaining >= 0 && tt.remaining <= 90 && tt.total === 90), 'D8) 途中から見始めた人の残り時間は、見えている所の番のもの(' + (tt ? tt.remaining + '秒' : '知らせ無し') + ')');
+    ok(evs(w2, 'turnTimer').length === 0 && evs(w, 'turnTimer').length >= 1, 'D8) 途中から見始めた人には、残り時間を送らない(今の残り時間も、止まっていた分を引いた不正確な残りも出さない。次の番から出る)');
     // すぐ届く物: 見ている人の数・名前の出し方
     const c2 = (evs(w, 'watchInfo').pop() || {}).count;
     x.room.showName[1] = true; x.room.pushWatchNames(); const nm = (evs(w, 'specNames').pop() || {}).names;
@@ -74,7 +79,10 @@ let T = 5000000; Spectate._setClock(() => T);
       const guarded = (js.match(/if \(!Spectate\.watchTail\(room\)\) rooms\.delete\(/g) || []).length, sweep = /if \(Spectate\.watchTail\(room\)\) continue;[^\n]*\n\s*let humans/.test(js);
       const iSave = js.indexOf("await Settings.set('lobby_flags', next)"), iSet = js.indexOf('Spectate.setHandsOn(next.watchHands)');
       ok(guarded === 3 && sweep, 'D24) 流し終えていない対戦の部屋は、2人が抜けても消さない(抜けた時の3か所と定期掃除)');
-      ok(iSave > 0 && iSet > iSave && js.indexOf('Spectate.setHandsOn(b.watchHands)') < 0, 'D25) 手札のスイッチは、検証と保存が済んでからメモリに入れる'); }
+      ok(iSave > 0 && iSet > iSave && js.indexOf('Spectate.setHandsOn(b.watchHands)') < 0, 'D25) 手札のスイッチは、検証と保存が済んでからメモリに入れる');
+      const bj = fs.readFileSync(path.join(ROOT, 'server/board.js'), 'utf8');
+      ok(sw.a === false && sw.b === false && sw.c === true && sw.d === false && sw.e === false, 'D26) 手札のスイッチは、設定を読めるまで閉じている。管理者が閉じた後は、遅れて届いた起動時の読み出しで開かない');
+      ok((js.match(/Spectate\.setHandsOn\(/g) || []).length === 1 && (js.match(/Spectate\.initHandsOn\(/g) || []).length === 1 && bj.indexOf('setHandsOn') < 0, 'D27) メモリのスイッチを変えるのは、管理用の変更と起動時の読み出しの2か所だけ(ロビーの取得・観戦の開始では入れ直さない)'); }
     stop(x); }
 
   // ロビーのスイッチ watchHands を閉じる → その時から、流れる盤面は手札なし

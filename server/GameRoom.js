@@ -203,7 +203,6 @@ class GameRoom {
       const it = q.shift(); this._watchBytes -= it.j ? it.j.length : 0;
       // 後から見始めた人に渡す「今、観戦者に見えている所」
       if (it.ev === 'stateUpdate') this._watchState = it.j;
-      else if (it.ev === 'turnTimer') this._watchTimer = { j: it.j, at: now };
       else if (it.ev === 'gameOver') this._watchOver = it.j;
       if (it.turn) this._watchTurn = it.turn; // 一覧の「Nターン目」用
       if (it.ev === 'logNamed') { // 名前入りのログ: 名前は今の設定で入れる
@@ -263,10 +262,7 @@ class GameRoom {
     socket.emit('joined', { roomId: null, seat: 0, names: this.watchNames(), spectator: true, turn: cur ? cur.turn : 1, currentPlayer: cur ? cur.cp : 0,
       watchDelay: Math.round(delay / 1000), openHands: this._watchOpen() && Spectate.handsOn() });
     if (cur) {
-      if (this._watchTimer && this._watchTimer.j && !this._watchOver) { // 残り時間は、その知らせが観戦者に流れてからの経過ぶんを引く
-        const t = JSON.parse(this._watchTimer.j); const left = Math.max(0, (t.remaining || 0) - Math.floor((Spectate.now() - this._watchTimer.at) / 1000));
-        socket.emit('turnTimer', { remaining: left, total: t.total });
-      }
+      // 残り時間は送らない(次の番の始まりから出る)。観戦者には止まった・動いたの知らせを流していないので、途中からだと正しい残りを出せない(Codex指摘)
       socket.emit('stateUpdate', cur);
       if (this._watchOver) socket.emit('gameOver', JSON.parse(this._watchOver));
     } else {
@@ -640,7 +636,7 @@ class GameRoom {
     this.startedAt = Date.now();
     this.showName = [0, 1].map(i => !!(this.sockets[i] && this.sockets[i].specName === true));
     if (this._watchT) { clearTimeout(this._watchT); this._watchT = null; }
-    this._watchQ = []; this._watchBytes = 0; this._watchState = null; this._watchTimer = null; this._watchOver = null; this._watchTurn = 0; // 観戦用の写し(server/spectate.js)
+    this._watchQ = []; this._watchBytes = 0; this._watchState = null; this._watchOver = null; this._watchTurn = 0; // 観戦用の写し(server/spectate.js)
     this.game = new GameState(this.roomId);
     const gs = this.game;
     this._setupGameEvents(gs);

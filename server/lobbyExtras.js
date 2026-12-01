@@ -102,7 +102,6 @@ async function extras() {
     const f = await getFlags();
     out.starterDeck = STARTER_DECKS[f.starterDeck] ? f.starterDeck : 'fantasy';
     out.showPlayed = !!f.showPlayedToday;
-    out.watchHands = f.watchHands !== false; // 観戦で両者の手札を見せるか(100秒おくれで流す時だけ効く。server/spectate.js)
     out.newUi167 = !!f.newUi167; // client v167 の新しい画面を出すか(client.js の setNewUi167)。古いアプリはこの値を見ない
     if (f.showPlayedToday) out.playedToday = await playedToday();
     // 新カードの予告パネル(ロビー)。公開スイッチと連動: 公開前=予告、公開後=登場

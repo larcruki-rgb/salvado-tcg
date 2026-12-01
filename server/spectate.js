@@ -12,14 +12,19 @@ const LIST_MAX = 5;                              // ロビーの一覧に出す�
 const DELAY_DEFAULT_MS = 100000;                 // 観戦者に届くのを遅らせる長さ(オーナー 12/1「まずは100秒ぐらい」)。環境変数 WATCH_DELAY_MS で変えられる(0=遅らせない)
 const OPEN_MIN_MS = 30000;                       // これより短い遅れでは、手札は絶対に見せない(遅れ無しで手札が流れると、対戦中の相手に筒抜けになる)
 const QUEUE_MAX = 1500, QUEUE_MAX_BYTES = 8 * 1024 * 1024; // 1つの対戦で、流すのを待たせておく量の上限(超えたら古い物から捨てる。早く流すことはしない)
-let _handsOn = true;                             // ロビーのスイッチ watchHands(管理用。閉じると、その時から手札を抜いて流す)
+let _handsOn = false;                            // ロビーのスイッチ watchHands(管理用。閉じると、その時から手札を抜いて流す)。起動して設定を読めるまでは閉じておく
+let _handsSet = false;                           // もう値が決まったか(起動時の読み出し・管理用の変更のどちらかが済んだ)
 let _clock = null;                               // テスト用の時計
 function now() { return _clock ? _clock() : Date.now(); }
 function delayMs() {
   const v = process.env.WATCH_DELAY_MS; if (v === undefined || v === '') return DELAY_DEFAULT_MS;
   const n = +v; return Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), 600000) : 0;
 }
-function setHandsOn(v) { if (typeof v === 'boolean') _handsOn = v; } // はっきり true/false が来た時だけ変える(設定を読めなかった時に、閉じてあったスイッチが開かないように)
+// メモリの値を変えるのは次の2つだけ(ロビーの取得や観戦の開始のたびに設定を読んで入れ直すと、読んでいる最中に管理者が閉じた時、古い「開」で上書きされる。Codex指摘):
+//  setHandsOn … 管理用の変更(server/index.js の lobby-flags。検証と保存が済んでから)
+//  initHandsOn … 起動時の読み出し。まだ誰も値を決めていない時だけ入れる(読み出しより先に管理者が変えていたら、そちらが正しい)
+function setHandsOn(v) { if (typeof v === 'boolean') { _handsOn = v; _handsSet = true; } }
+function initHandsOn(v) { if (!_handsSet && typeof v === 'boolean') { _handsOn = v; _handsSet = true; } }
 function handsOn() { return _handsOn; }
 // 盤面から両者の手札の中身を抜く(枚数だけ残す)
 function stripHands(s) {
@@ -77,4 +82,4 @@ function liveList(rooms) {
   };
 }
 module.exports = { MAX_WATCHERS, LABELS, DELAY_DEFAULT_MS, OPEN_MIN_MS, QUEUE_MAX, QUEUE_MAX_BYTES, hasUnreleased, pvpType, watchable, joinable, watchTail, ensureId, names, isDefaultName, findByWatchId, liveList,
-  now, delayMs, setHandsOn, handsOn, stripHands, _setClock: f => { _clock = f || null; } };
+  now, delayMs, setHandsOn, initHandsOn, handsOn, stripHands, _setClock: f => { _clock = f || null; } };

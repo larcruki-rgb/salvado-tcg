@@ -206,7 +206,7 @@ function mount(app, io, roomsAccessor, Auth, lobbyExtras, quickWaitingAccessor) 
       // 対戦会のカウントダウン・今日遊んだ人・初期デッキ(server/lobbyExtras.js)。失敗しても他の項目は返す
       let extra = {}; try { if (lobbyExtras) extra = await lobbyExtras(); } catch (e) { console.error('[board] lobby extras error:', e.message); }
       // 観戦できる対戦(いま対戦中)。画面を出すスイッチ newUi167 が開いている時だけ返す
-      if (extra.newUi167) { try { const Sp = require('./spectate'); Sp.setHandsOn(extra.watchHands); extra.live = Sp.liveList(rooms); } catch (e) { console.error('[board] live list error:', e.message); } }
+      if (extra.newUi167) { try { extra.live = require('./spectate').liveList(rooms); } catch (e) { console.error('[board] live list error:', e.message); } }
       res.json(Object.assign({
         notice: notice.rows[0] ? { id: notice.rows[0].id, body: notice.rows[0].body, createdAt: notice.rows[0].created_at } : null,
         recruits: list.slice(0, 5), recruitCount: list.length, mine, online,
