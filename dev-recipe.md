@@ -522,12 +522,12 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - **サーバー**: `server/spectate.js`（対象の判定・名前・一覧）、`GameRoom` の `addWatcher / removeWatcher / _toWatchers / _logNamed / watchNames / pushWatchNames`、`GameState.getStateForSpectator()`、`server/index.js` の `spectate / stopSpectate / specPref`。
   - 観戦者は席を持たない（`socket.roomId` も `seat` も付けない。`socket.watchRoom` だけ）。`handleAction` は席が 0/1 でない接続を無視する。
   - 観戦者に送る盤面は「席0から見た盤面」から手札の中身を抜いたもの（`me.hand=[]`・`me.handCount`・`isMyTurn=false`・`spectator=true`）。席0が手前。
-  - 送るもの: stateUpdate / toast / turnScreen / resolveResults / chainDeclare / summonVoice / lifeChange / turnTimer / gameOver と、名前入りのログ（時間切れなど）。**送らないもの: prompt（質問）、peekHand（手札を見る）、対戦のログ（`gs.log`。「NARI:○○→手札」のように手札に加えたカードの名前が入る物があるため。盤面の `logs` も空で渡す）**。新しい知らせを足す時は、観戦者に見せてよいかを必ず考える。
+  - 送るもの: stateUpdate / toast / turnScreen / resolveResults / chainDeclare / summonVoice / lifeChange / turnTimer / gameOver と、名前入りのログ（時間切れなど）。**送らないもの: prompt（質問）、peekHand（手札を見る）、対戦のログ（`gs.log`。「NARI:○○→手札」のように手札に加えたカードの名前が入る物があるため。盤面の `logs` も空で渡す）、`toast(..., { secret: true })` の知らせ（出そうとして出せなかった手札のカードの名前が入る物。対戦している2人には今までどおり届く）**。新しい知らせを足す時は、観戦者に見せてよいかを必ず考える。
   - 名前入りのログは `_logNamed(seat, text)` で出す（対戦者には本当の名前、観戦者には呼び名）。`this.names[...]` を直接ログに入れない。
   - 結果確認（ackResolve）は対戦している2人の分だけを待つ。観戦者の操作は何も通らない。
   - 対戦中の人は観戦を始められない（始めると今の対戦を捨てることになるため）。観戦中に別の対戦を始める・切断すると、`detachSocketFromRooms` で観戦から外れる。1つの対戦を同時に見られるのは30人まで。
 - **名前を出す設定**: 端末ごと（localStorage `salvado_spec_name`）。接続時の auth `specName` と、変えた時の `specPref` で届く。席に着いた時に `room.showName[seat]` に写す。ゲスト等の既定の名前は、出す設定でも呼び名のまま。配布済みの古いアプリは送らない＝出さない。
 - **画面**: `client/spectate.js`（一覧・設定・観戦中の表示）。`client.js` 側は `window._isSpectator` を見て、操作を送らない（`socket.emit` の入口で `action` を捨てる）・名前の出し方・番の表示・結果画面を切り替える。`render()` の最後に `Spectate.afterRender` が手札を裏向きにして操作ボタンを消す。手札1枚の大きさは、本物のカードを1枚試しに描いて測る。裏面の絵は `img/board_f/hand_back.png`（65×96 と小さいので引き伸ばしている。大きい絵に差し替えるとくっきりする）。
 - **スイッチ**: `newUi167`（上の節）。閉じている間は、一覧を返さず、`spectate` も断る。
-- **テスト**: `tests/spectate.test.js`（S1〜S29）、通し `tests/spectate.e2e.js`（14項目。`BOARD_ADMIN_TOKEN=testadmin` でサーバーを立てる）。
+- **テスト**: `tests/spectate.test.js`（S1〜S31）、通し `tests/spectate.e2e.js`（14項目。`BOARD_ADMIN_TOKEN=testadmin` でサーバーを立てる）。
 - **まだ無いもの**: 対戦している本人に「見られている人数」を出す表示、観戦を断る設定、リプレイ。

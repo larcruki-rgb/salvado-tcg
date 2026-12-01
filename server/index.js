@@ -845,6 +845,7 @@ io.on('connection', (socket) => {
           // 元の接続がまだ座って待っている。同じ端末(鍵が一致)なら再読込の直後で、古い接続の切断がまだ検知されていないだけ → 席ごと新しい接続へ引き継ぐ
           // (引き継がないと、古い接続が切れた後も募集が古い接続を指したままになり、呼び出しが届かない)。鍵の無い募集は従来どおり触らない
           if (!h.deviceKey) continue;
+          beginStart(socket); if (socket.watchRoom) socket.watchRoom.removeWatcher(socket); // 観戦中・観戦を始めかけの接続が待機席を引き継ぐ: 観戦から外す(始まった自分の対戦と盤面が混ざらないように)
           hroom.sockets[oldSeat] = socket; socket.roomId = hrid; socket.seat = oldSeat; try { socket.join(hrid); } catch (e) {}
           oldS.roomId = null; oldS.seat = undefined; try { oldS.leave(hrid); oldS.disconnect(true); } catch (e) {}
           h.socket = socket; h.lostAt = 0;

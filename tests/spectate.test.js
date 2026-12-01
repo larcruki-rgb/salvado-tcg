@@ -69,6 +69,14 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     x.room._logNamed(0, ' は時間切れで割り込みしませんでした');
     const la = evs(x.b, 'log').pop(), lw = evs(w, 'log').pop();
     ok(la.indexOf('<svg') < 0 && lw.indexOf('<svg') < 0 && lw.indexOf('&lt;svg') === 0 && la.indexOf('&lt;svg') === 0, 'S26) 名前に記号が入っていても、ログの中では文字になる(対戦者にも観戦者にも)');
+    // 出そうとして出せなかった手札のカード(名前入りの知らせ)は、対戦している2人には今までどおり届き、観戦者には届かない
+    const nT = evs(w, 'toast').length; x.gs.toast('動画復元: ゴミ箱に出せる投稿キャラがいません', 'info', null, { secret: true }); x.gs.toast('ブロックなし', 'info');
+    x.gs.emit('resolveResults', { results: [{ type: 'effect', desc: 'd', sub: [{ text: 'ひみつ', secret: true }, { text: 'おおやけ' }] }] });
+    const wT = evs(w, 'toast').slice(nT).map(t => t.msg), aT = evs(x.a, 'toast').map(t => t.msg), wR = evs(w, 'resolveResults').pop(), aR = evs(x.a, 'resolveResults').pop();
+    ok(wT.join() === 'ブロックなし' && aT.includes('動画復元: ゴミ箱に出せる投稿キャラがいません') && wR.results[0].sub.map(s => s.text).join() === 'おおやけ' && aR.results[0].sub.length === 2, 'S30) 手札に残っているカードの名前が入る知らせは、観戦者にだけ届かない');
+    x.room._clearAckTimeout(); x.gs._awaitingAck = false;
+    const src = fs.readFileSync(path.join(ROOT, 'server/GameState.js'), 'utf8');
+    ok((src.match(/\{ secret: true \}/g) || []).length === 4, 'S31) 手札のカードを出せなかった時の知らせ4か所に、観戦者に見せない印が付いている');
     const dead = sock(); dead.connected = false; ok(x.room.addWatcher(dead) === false && !x.room.spectators.has(dead), 'S27) 切れた接続は観戦者に入れない');
     stop(x); }
   { const room = new GameRoom('sp_hold'); const old = sock(true), neu = sock(false), b = sock(false);

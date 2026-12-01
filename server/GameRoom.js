@@ -406,7 +406,7 @@ class GameRoom {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('toast', data);
       }
-      this._toWatchers('toast', data);
+      if (!(data && data.secret)) this._toWatchers('toast', data); // 手札に残っているカードの名前が入る知らせは、観戦者には送らない
     });
     gs.on('prompt', ({ player, type, data }) => {
       if (this.sockets[player]) this.sockets[player].emit('prompt', { type, data });
@@ -433,7 +433,11 @@ class GameRoom {
         }
       }
       // 観戦者は席0の向きで見る。確認(ackResolve)は対戦している2人の分だけを待つ
-      this._toWatchers('resolveResults', () => ({ results: results.map(x => (x.attackerPlayer !== undefined ? Object.assign({}, x, { isMyAttack: x.attackerPlayer === 0 }) : x)), thenAction }));
+      this._toWatchers('resolveResults', () => ({ results: results.map(x => {
+        let y = x.attackerPlayer !== undefined ? Object.assign({}, x, { isMyAttack: x.attackerPlayer === 0 }) : x;
+        if (Array.isArray(y.sub) && y.sub.some(s => s && s.secret)) y = Object.assign({}, y, { sub: y.sub.filter(s => !(s && s.secret)) }); // 観戦者に見せない知らせを抜く
+        return y;
+      }), thenAction }));
       this._pauseTurnTimer();
     });
     gs.on('chainDeclare', ({ player, cardId }) => {
