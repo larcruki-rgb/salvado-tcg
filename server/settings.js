@@ -23,4 +23,7 @@ async function set(key, value) {
   return value;
 }
 function invalidate(key) { cache.delete(key); }
-module.exports = { get, set, invalidate };
+// 読めなかった時に既定値でごまかさない読み方(失敗したら例外。まだ保存が無ければ undefined)。
+// 既定値が「安全側」ではない設定を起動時に読む時に使う(観戦で手札を見せるスイッチ: 既定は「見せる」なので、読めなかったのに既定値で開けてはいけない)
+async function getStrict(key) { const raw = await db.getSetting(key); return (raw === null || raw === undefined) ? undefined : JSON.parse(raw); }
+module.exports = { get, getStrict, set, invalidate };

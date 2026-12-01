@@ -547,13 +547,13 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - **手札**: `GameState.getStateForSpectator(open)`。`open=true` の時だけ `me.hand`（席0）と `opp.hand`（席1）を入れ、`openHands=true` を付ける。`open` にするのは、おくれが 30 秒以上の時だけ（`GameRoom._watchOpen`、`Spectate.OPEN_MIN_MS`）。**おくれ無し・短いおくれで手札を流す道を作らないこと。**対戦のログ・手札の名前が入る知らせ（secret）・質問・peekHand は、手札を見せていても今までどおり送らない。
 - **設定**:
   - おくれの長さ: 環境変数 `WATCH_DELAY_MS`（既定 100000。0 や数字でない値＝おくらせない＋手札は伏せる＝12/1 朝までの動き。上限10分）。部屋ごとに、最初に使った時の値で固定。変えるには本番の環境変数を変えて再起動。
-  - 手札を見せるか: ロビーのスイッチ `watchHands`（既定 true）。`POST /api/app/lobby-flags {"watchHands": false}` で、その時から手札を抜いて流す（もう写してあった分も、流す時に抜く。`Spectate.stripHands`）。アプリの更新も再起動も要らない。メモリの値を変えるのは2か所だけ: 管理用の変更（`Spectate.setHandsOn`。検証と保存が済んでから）と、起動時の読み出し（`Spectate.initHandsOn`。まだ誰も値を決めていない時だけ入る。読めるまでは閉じたままで、失敗したら5秒おきに読み直す）。**ロビーの取得や観戦の開始のたびに設定を読んで入れ直さないこと**（読んでいる最中に管理者が閉じると、古い「開」で上書きされる。Codex 指摘）。サーバーが2台以上になったら、この持ち方は作り直す。
+  - 手札を見せるか: ロビーのスイッチ `watchHands`（既定 true）。`POST /api/app/lobby-flags {"watchHands": false}` で、その時から手札を抜いて流す（もう写してあった分も、流す時に抜く。`Spectate.stripHands`）。アプリの更新も再起動も要らない。メモリの値を変えるのは2か所だけ: 管理用の変更（`Spectate.setHandsOn`。検証と保存が済んでから）と、起動時の読み出し（`Spectate.initHandsOn`。まだ誰も値を決めていない時だけ入る。読めるまでは閉じたままで、失敗したら5秒おきに読み直す。読むのは `Settings.getStrict`＝読めなかったら例外になる読み方。ふつうの `Settings.get / Lobby.getFlags` は読めないと既定値＝「見せる」を返すので、ここでは使わない）。**ロビーの取得や観戦の開始のたびに設定を読んで入れ直さないこと**（読んでいる最中に管理者が閉じると、古い「開」で上書きされる。Codex 指摘）。サーバーが2台以上になったら、この持ち方は作り直す。
 - **画面**（`client/spectate.js`・`client/opp_hand_display.js`）: 盤面に `openHands` が付いている時だけ表向きにする（付いていなければ今までどおり裏向き＝スイッチを閉じた時もアプリはそのまま動く）。
   - 手前（席0）の手札は `render()` が描いた表向きのまま。触ると説明が出るだけ（操作は送られない）。
   - 奥（席1）の手札は、上の小さい裏面の列（`#oppHandCards`）に絵を表向きで並べる（`window._specOppHand` → `OppHandDisplay.update()`）。列をタップすると、上のバーの下に大きく開く（`#specOppPanel`、`Spectate.toggleOppHand`。開いたままにするかは端末に覚える＝localStorage `salvado_spec_opp`）。
   - まだ映っていない間は「まもなく映ります　あと N 秒」（`#specWait`）。観戦中の札に「100秒おくれ」。ロビーの「いま対戦中」の説明は、一覧の `delay / open` で変わる（手札も見える・100秒おくれ／見るだけ・100秒おくれ／見るだけ・手札は見えません）。
 - **名前入りのログ**（`_logNamed`）: おくらせる時は席と文だけ写し（`logNamed`）、名前は流す時の設定で入れる（写した後に名前を伏せ直した人の名前が、後から流れるログに出ないように）。一覧の「Nターン目」も、観戦者に見えている所のターン（`room._watchTurn`）。
-- **テスト**: `tests/spectate_delay.test.js`（D1〜D27・C1〜C7。にせの時計 `Spectate._setClock` と `_watchFlush` で進める）。`tests/spectate.test.js` は先頭で `WATCH_DELAY_MS=0` にして「おくらせない設定」の決まりを見ている。通し `tests/spectate.e2e.js` も `WATCH_DELAY_MS=0` でサーバーを立てて回す。
+- **テスト**: `tests/spectate_delay.test.js`（D1〜D28・C1〜C7。にせの時計 `Spectate._setClock` と `_watchFlush` で進める）。`tests/spectate.test.js` は先頭で `WATCH_DELAY_MS=0` にして「おくらせない設定」の決まりを見ている。通し `tests/spectate.e2e.js` も `WATCH_DELAY_MS=0` でサーバーを立てて回す。
 - **入れた版**: client v172（アプリ同梱）。サーバーだけ先に出しても、古い画面（v171 以前の観戦画面はまだ誰にも配っていない）で困る人はいない。
 
 ## 出せなかった手札のカードの知らせは本人にだけ（2026-12-01、オーナー「直して」）

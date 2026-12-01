@@ -1297,8 +1297,12 @@ app.post('/api/app/meetups', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // ロビーの表示設定(管理用トークン): { newUi167: true/false, showPlayedToday: true/false, starterDeck: 'fantasy'|'lovecome'|'creator', newcardsTeaser: 'auto'|'off', newcardsWhen: '11/29(日)', newcardsGroup: 'kawauso'|'maou13' }
-// 観戦で手札を見せるスイッチを、起動時に読む(読めるまでは閉じたまま。失敗したら5秒おきに読み直す)
-(function loadWatchHands() { Lobby.getFlags().then(f => Spectate.initHandsOn(f.watchHands)).catch(() => { const t = setTimeout(loadWatchHands, 5000); if (t.unref) t.unref(); }); })();
+// 観戦で手札を見せるスイッチを、起動時に読む(読めるまでは閉じたまま。失敗したら5秒おきに読み直す)。
+// Lobby.getFlags / Settings.get は、読めなかった時に既定値(=見せる)を返すので使わない(閉じてあったのに、DBの不調で開いてしまう。Codex指摘)
+(function loadWatchHands() {
+  Settings.getStrict('lobby_flags').then(f => Spectate.initHandsOn(!(f && f.watchHands === false)))
+    .catch(e => { console.error('[spectate] 手札スイッチの読み込み失敗(閉じたまま、5秒後に読み直す):', e.message); const t = setTimeout(loadWatchHands, 5000); if (t.unref) t.unref(); });
+})();
 app.get('/api/app/lobby-flags', async (req, res) => { res.set('Cache-Control', 'no-store'); try { res.json(await Lobby.getFlags()); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/app/lobby-flags', async (req, res) => {
   const token = process.env.BOARD_ADMIN_TOKEN || '';

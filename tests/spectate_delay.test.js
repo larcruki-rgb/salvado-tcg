@@ -82,7 +82,14 @@ Spectate.initHandsOn(true); // サーバーは起動時に設定を読んで入�
       ok(iSave > 0 && iSet > iSave && js.indexOf('Spectate.setHandsOn(b.watchHands)') < 0, 'D25) 手札のスイッチは、検証と保存が済んでからメモリに入れる');
       const bj = fs.readFileSync(path.join(ROOT, 'server/board.js'), 'utf8');
       ok(sw.a === false && sw.b === false && sw.c === true && sw.d === false && sw.e === false, 'D26) 手札のスイッチは、設定を読めるまで閉じている。管理者が閉じた後は、遅れて届いた起動時の読み出しで開かない');
-      ok((js.match(/Spectate\.setHandsOn\(/g) || []).length === 1 && (js.match(/Spectate\.initHandsOn\(/g) || []).length === 1 && bj.indexOf('setHandsOn') < 0, 'D27) メモリのスイッチを変えるのは、管理用の変更と起動時の読み出しの2か所だけ(ロビーの取得・観戦の開始では入れ直さない)'); }
+      ok((js.match(/Spectate\.setHandsOn\(/g) || []).length === 1 && (js.match(/Spectate\.initHandsOn\(/g) || []).length === 1 && bj.indexOf('setHandsOn') < 0, 'D27) メモリのスイッチを変えるのは、管理用の変更と起動時の読み出しの2か所だけ(ロビーの取得・観戦の開始では入れ直さない)');
+      // 起動時の読み出しは、読めなかった時に既定値(見せる)でごまかさない
+      const Settings = require(path.join(ROOT, 'server/settings.js')); const og = db.getSetting; let threw = false;
+      db.getSetting = async () => { throw new Error('db down'); }; try { await Settings.getStrict('lobby_flags'); } catch (e) { threw = true; }
+      const soft = await Settings.get('lobby_flags_test_' + Date.now(), { watchHands: true }); // ふつうの読み方は、読めないと既定値を返す
+      db.getSetting = async () => JSON.stringify({ watchHands: false }); const v = await Settings.getStrict('lobby_flags'); db.getSetting = async () => null; const v0 = await Settings.getStrict('lobby_flags'); db.getSetting = og;
+      ok(threw && soft.watchHands === true && v.watchHands === false && v0 === undefined && js.indexOf("Settings.getStrict('lobby_flags').then(f => Spectate.initHandsOn(!(f && f.watchHands === false)))") > 0 && js.indexOf('Lobby.getFlags().then(f => Spectate.initHandsOn') < 0,
+        'D28) 起動時にDBを読めなかったら、手札のスイッチは閉じたまま読み直す(既定値の「見せる」で開かない)'); }
     stop(x); }
 
   // ロビーのスイッチ watchHands を閉じる → その時から、流れる盤面は手札なし
