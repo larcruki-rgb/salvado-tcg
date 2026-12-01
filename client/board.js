@@ -105,10 +105,12 @@
         var reps = p.replies || [];
         var collapsed = reps.length > 3 && !expandedReplies[p.id];
         var shown = collapsed ? reps.slice(reps.length - 3) : reps;
-        if (reps.length || replyOpen === p.id) {
+        var blockedN = parseInt(p.blockedReplies) || 0; // ブロック中の人の返信の数(中身は来ない)
+        if (reps.length || replyOpen === p.id || blockedN > 0) {
           html += '<div class="board-replies">' +
             (collapsed ? '<button type="button" class="board-replymore" data-id="' + p.id + '">前の ' + (reps.length - 3) + ' 件の返信を表示</button>' : '') +
             shown.map(function(r){ return postHtml(r, true); }).join('') +
+            (blockedN > 0 ? '<div class="board-blockednote">ブロック中の人の返信が ' + blockedN + ' 件あります（表示していません）<button type="button" class="board-blockedopen">ブロック中のユーザーを見る</button></div>' : '') +
             (replyOpen === p.id ? '<div class="board-replybox"><textarea class="board-replytext" maxlength="' + BODY_MAX + '" rows="2" placeholder="返信を入力（' + BODY_MAX + '文字まで）">' + esc(replyDraft) + '</textarea><div class="board-compose-row"><button type="button" class="board-replycancel">やめる</button><button type="button" class="lb-sub gold board-replysend" data-id="' + p.id + '">返信する</button></div><div class="board-msg board-replymsg"></div></div>' : '') +
           '</div>';
         }
@@ -125,6 +127,7 @@
     Array.prototype.forEach.call(el.querySelectorAll('.board-join'), function(b){ b.onclick = function(){ joinRecruit(b.getAttribute('data-room')); }; });
     Array.prototype.forEach.call(el.querySelectorAll('.board-card'), function(b){ b.onclick = function(){ showCardBig(b.getAttribute('data-cid')); }; });
     Array.prototype.forEach.call(el.querySelectorAll('.board-replybtn'), function(b){ b.onclick = function(){ var id = parseInt(b.getAttribute('data-id')); if (replyOpen !== id) replyDraft = ''; replyOpen = id; renderList(lastData); var ta = el.querySelector('.board-replytext'); if (ta) ta.focus(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('.board-blockedopen'), function(b){ b.onclick = function(){ var box = $('boardBlocksList'); if (!box) return; showBlocks(); try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e){ try { box.scrollIntoView(); } catch(e2){} } }; });
     Array.prototype.forEach.call(el.querySelectorAll('.board-replymore'), function(b){ b.onclick = function(){ expandedReplies[b.getAttribute('data-id')] = true; renderList(lastData); }; });
     Array.prototype.forEach.call(el.querySelectorAll('.board-replycancel'), function(b){ b.onclick = function(){ replyOpen = null; replyDraft = ''; renderList(lastData); }; });
     Array.prototype.forEach.call(el.querySelectorAll('.board-replytext'), function(t){ t.oninput = function(){ replyDraft = t.value; }; });

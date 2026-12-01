@@ -248,7 +248,7 @@ function mount(app, io, roomsAccessor, Auth, lobbyExtras, quickWaitingAccessor) 
       }
       const r = await q(`SELECT p.*, ${likedSel} FROM board_posts p WHERE ${where}${blockJoin} ORDER BY p.id DESC LIMIT 50`, params);
       // 返信(1段): 一覧に出た投稿の返信をまとめて取る(非表示・ブロック相手の返信は除外。運営は非表示も見える)
-      const posts = r.rows.map(row => Object.assign(fmtPost(row, me, roomsAccessor, mod), { replies: [], replyCount: 0 }));
+      const posts = r.rows.map(row => Object.assign(fmtPost(row, me, roomsAccessor, mod), { replies: [], replyCount: 0, blockedReplies: 0 }));
       if (posts.length && topic !== 'recruit') {
         const byId = new Map(posts.map(p => [p.id, p]));
         const rp = [posts.map(p => p.id)]; let rwhere = `p.parent_id = ANY($1)` + (mod ? '' : ` AND p.hidden = false`);
@@ -257,6 +257,11 @@ function mount(app, io, roomsAccessor, Auth, lobbyExtras, quickWaitingAccessor) 
         // 親ごとに「最新50件」(古い順に並べ直す)。全体で切ると多い親が枠を独占して他の親の返信が消える
         const rr = await q(`SELECT * FROM (SELECT p.*, ${rlikedSel}, ROW_NUMBER() OVER (PARTITION BY p.parent_id ORDER BY p.id DESC) AS rn, COUNT(*) OVER (PARTITION BY p.parent_id)::int AS total FROM board_posts p WHERE ${rwhere}${rblock}) x WHERE x.rn <= 50 ORDER BY x.id ASC`, rp);
         rr.rows.forEach(row => { const parent = byId.get(row.parent_id); if (parent) { parent.replies.push(fmtPost(row, me, roomsAccessor, mod)); parent.replyCount = row.total; } });
+        // ブロック中の人の返信は一覧から抜いたまま、「何件あるか」だけ本人に返す(中身・名前は返さない)。間違えてブロックした時に、返信が来ているのに気づけなかったため(2026-12-01)
+        if (me) {
+          const br = await q(`SELECT p.parent_id, COUNT(*)::int AS c FROM board_posts p WHERE p.parent_id = ANY($1)` + (mod ? '' : ` AND p.hidden = false`) + ` AND EXISTS (SELECT 1 FROM board_blocks b WHERE b.user_id = $2 AND b.blocked_id = p.user_id) GROUP BY p.parent_id`, [posts.map(p => p.id), me.id]);
+          br.rows.forEach(row => { const parent = byId.get(row.parent_id); if (parent) parent.blockedReplies = row.c; });
+        }
       }
       const notice = await q(`SELECT * FROM board_posts WHERE topic = $1 AND hidden = false ORDER BY id DESC LIMIT 1`, [NOTICE_TOPIC]);
       res.json({ topic, canMod: mod, posts, notice: notice.rows[0] ? { id: notice.rows[0].id, body: notice.rows[0].body, createdAt: notice.rows[0].created_at } : null });

@@ -197,5 +197,21 @@ async function account(tag) { const email = 'board_' + tag + '_' + Date.now() + 
     r = await j('/board/posts/' + pid, { method: 'DELETE', headers: auth(X.token) }); ok(r.status === 200, '23) 親を削除');
     r = await j('/board/posts', { method: 'POST', headers: auth(Z.token), body: { parentId: pid, body: 'x' } }); ok(r.status === 400, '23) 非表示の親には返信できない');
   }
+  // 24) ブロック中の人の返信: 一覧からは抜けたまま、件数だけ本人に返る(ほかの人・未ログインには返らない)。解除すると戻る
+  {
+    const X = await account('X4'), Y = await account('Y4'), Z = await account('Z4');
+    let r = await j('/board/posts', { method: 'POST', headers: auth(X.token), body: { topic: 'chat', body: 'ブロックの知らせの親' } }); const pid = r.data.post.id;
+    r = await j('/board/posts', { method: 'POST', headers: auth(Y.token), body: { parentId: pid, body: 'Yの返信' } }); const yid = r.data.post.userId;
+    r = await j('/board/posts', { method: 'POST', headers: auth(Z.token), body: { parentId: pid, body: 'Zの返信' } });
+    const see = async h => { const g = await j('/board/posts?topic=chat', { headers: h || {} }); return (g.data.posts || []).find(p => p.id === pid) || {}; };
+    let p = await see(auth(X.token)); ok(p.replies.length === 2 && p.blockedReplies === 0, '24) ブロックしていない時は 0 件');
+    r = await j('/board/block', { method: 'POST', headers: auth(X.token), body: { userId: yid } }); ok(r.status === 200, '24) ブロック');
+    p = await see(auth(X.token)); ok(p.replies.length === 1 && p.replies[0].body === 'Zの返信' && p.replyCount === 1 && p.blockedReplies === 1, '24) ブロックした本人: 返信は抜けたまま、件数 1 が返る');
+    ok(JSON.stringify(p).indexOf('Yの返信') < 0 && JSON.stringify(p).indexOf(yid) < 0, '24) ブロック中の返信の中身・書いた人は返らない');
+    p = await see(auth(Z.token)); ok(p.replies.length === 2 && p.blockedReplies === 0, '24) ほかの人には関係しない');
+    p = await see(); ok(p.replies.length === 2 && !p.blockedReplies, '24) 未ログインには関係しない');
+    r = await j('/board/block/' + encodeURIComponent(yid), { method: 'DELETE', headers: auth(X.token) }); p = await see(auth(X.token)); ok(p.replies.length === 2 && p.blockedReplies === 0, '24) 解除すると返信が戻り、件数は 0');
+    await j('/board/posts/' + pid, { method: 'DELETE', headers: { 'x-admin-token': 'testadmin' } });
+  }
   console.log(fails ? 'BOARD RESULT: FAIL(' + fails + ')' : 'BOARD RESULT: PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('ERR', e.message); process.exit(1); });
