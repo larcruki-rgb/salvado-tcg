@@ -119,6 +119,12 @@
       + (why ? '<div style="font-size:13px;color:#c0a860;margin:0 0 10px;">' + why + '</div>' : '')
       + '<button onclick="Spectate.leave()">ロビーに戻る</button></div>';
   }
+  // 観戦をやめて、ふつうの対戦・待機に移る時: 観戦用の表示を外す(残ると操作ボタンが隠れたままになる)
+  function cleanup() {
+    lastId = null; watchCount = 0;
+    var g = $('gameScreen'); if (g) g.classList.remove('spectating');
+    ['specPill', 'specLeaveBtn'].forEach(function (id) { var e = $(id); if (e && e.parentNode) e.parentNode.removeChild(e); });
+  }
   function leave() { try { socket.emit('stopSpectate'); } catch (e) {} lastId = null; location.reload(); }
   // 通信が切れてつながり直した: 席は無いので、同じ対戦を見直す
   function reconnect() { if (lastId) socket.emit('spectate', { id: lastId }); else location.reload(); }
@@ -137,5 +143,5 @@
     if (window.SalvadoLobby && window.SalvadoLobby.refresh) window.SalvadoLobby.refresh();
   });
 
-  window.Spectate = { renderLive: renderLive, watch: watch, setShowName: setShowName, onJoined: onJoined, afterRender: afterRender, turnBannerHTML: turnBannerHTML, resultHTML: resultHTML, leave: leave, reconnect: reconnect, nameOf: nameOf };
+  window.Spectate = { renderLive: renderLive, watch: watch, setShowName: setShowName, onJoined: onJoined, afterRender: afterRender, turnBannerHTML: turnBannerHTML, resultHTML: resultHTML, leave: leave, cleanup: cleanup, reconnect: reconnect, nameOf: nameOf };
 })();

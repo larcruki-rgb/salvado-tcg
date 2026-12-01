@@ -354,6 +354,7 @@ class GameState extends EventEmitter {
     s.me = Object.assign({}, s.me, { hand: [], handCount: this.G.players[0].hand.length });
     s.isMyTurn = false;
     s.spectator = true;
+    s.logs = []; // ログには手札に加えたカードの名前が入る物があるので、観戦者には渡さない
     return s;
   }
 

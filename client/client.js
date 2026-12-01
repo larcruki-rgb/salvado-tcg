@@ -986,6 +986,7 @@ function joinRoom() {
 }
 
 socket.on('waiting', ({ roomId, kind, seat, names }) => {
+  window._isSpectator = false; if (window.Spectate && Spectate.cleanup) Spectate.cleanup(); // 待つ側は joined が来ないので、観戦の印はここでも外す(残ると操作が送られない)
   _qmRetryCancel(); // 部屋を作った・募集を出した・待ち始めた: 自動の探し直しはやめる(作った部屋を閉じてしまうため)
   _waitSeat = (typeof seat === 'number') ? seat : 0; // 部屋を作った側は常に席0
   if (Array.isArray(names)) _playerNames = names.slice(0, 2); else _playerNames = [getDisplayName(), null];
@@ -1017,6 +1018,7 @@ function applyPlayerNames() {
 }
 socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr, spectator: _sp }) => {
   window._isSpectator = !!_sp; // 観戦中(見るだけ・手札は伏せる。client/spectate.js)
+  if (!_sp && window.Spectate && Spectate.cleanup) Spectate.cleanup(); // 観戦の表示(操作ボタンを隠す印・「観戦中」)が残らないように
   _qmRetryCancel(); // 別の対戦が始まった: 自動の探し直しはやめる
   _setQuickMatchUI(false);
   _matchOver = false;

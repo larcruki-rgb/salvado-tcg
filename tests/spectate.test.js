@@ -62,6 +62,21 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     ok(go && go.spectator === true && go.winner === 1 && go.loser === 0 && go.reason === 'surrender' && !Spectate.watchable(x.room), 'S14) 対戦が終わると結果が届く(勝ち=席' + (go && go.winner) + '・' + (go && go.reason) + ')。終わった対戦は一覧から外れる');
     stop(x); }
 
+  { const x = pvp('<svg/onload=alert(1)>', 'はなこ', true, false); const w = sock(); x.room.addWatcher(w);
+    x.gs.log('NARI:ないしょのカード→手札'); x.gs.emit('stateUpdate');
+    const st = evs(w, 'stateUpdate').pop();
+    ok(!JSON.stringify(w.got).includes('ないしょのカード') && st.logs.length === 0 && evs(x.a, 'log').includes('NARI:ないしょのカード→手札'), 'S25) 対戦のログ(手札に加えたカードの名前が入る物がある)は、観戦者に届かない。盤面に付く履歴も空');
+    x.room._logNamed(0, ' は時間切れで割り込みしませんでした');
+    const la = evs(x.b, 'log').pop(), lw = evs(w, 'log').pop();
+    ok(la.indexOf('<svg') < 0 && lw.indexOf('<svg') < 0 && lw.indexOf('&lt;svg') === 0 && la.indexOf('&lt;svg') === 0, 'S26) 名前に記号が入っていても、ログの中では文字になる(対戦者にも観戦者にも)');
+    const dead = sock(); dead.connected = false; ok(x.room.addWatcher(dead) === false && !x.room.spectators.has(dead), 'S27) 切れた接続は観戦者に入れない');
+    stop(x); }
+  { const room = new GameRoom('sp_hold'); const old = sock(true), neu = sock(false), b = sock(false);
+    room.join(old, 'たろう', STARTER_DECKS.fantasy, 'u_a'); room.sockets[0] = neu; neu.seat = 0; neu.roomId = room.roomId; // 待機中に、同じ人の接続が入れ替わった(募集を出したまま戻ってきた時)
+    room.join(b, 'はなこ', STARTER_DECKS.lovecome, 'u_b');
+    ok(room.state === 'playing' && room.showName[0] === false && Spectate.names(room)[0] === 'プレイヤーA', 'S28) 名前を出す設定は、始まる時に席にいる接続のもので決まる(古い接続の「出す」が残らない)');
+    stop({ room }); }
+
   { const x = pvp(); const w = sock(); x.room.addWatcher(w); x.room.leave(x.b, 1);
     const go = evs(w, 'gameOver')[0]; ok(go && go.winner === 0 && go.reason === 'disconnect' && go.spectator === true, 'S15) 片方が抜けて終わった時も、観戦者に結果が届く'); stop(x); }
 
@@ -94,7 +109,11 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     S.setShowName(true); const on = ls.salvado_spec_name === '1' && env._sockAuth.specName === true && sent.some(x => x[0] === 'specPref' && x[1].showName === true);
     S.setShowName(false); ok(on && ls.salvado_spec_name === '0' && env._sockAuth.specName === false, 'S23) 設定「観戦で自分の名前を出す」は端末に残り、サーバーへ届く');
     const js = fs.readFileSync(path.join(ROOT, 'client/client.js'), 'utf8');
-    ok(js.indexOf("if (window._isSpectator && ev === 'action') return socket;") >= 0 && js.indexOf("window._isSpectator = !!_sp;") >= 0, 'S24) 観戦中は操作を送らない・観戦でない対戦が始まったら観戦の印を消す'); }
+    ok(js.indexOf("if (window._isSpectator && ev === 'action') return socket;") >= 0 && js.indexOf("window._isSpectator = !!_sp;") >= 0, 'S24) 観戦中は操作を送らない・観戦でない対戦が始まったら観戦の印を消す');
+    // 観戦の表示の後片づけ: 対戦が始まる時(joined)と待機に入る時(waiting)の両方で呼ぶ
+    const removed = []; el.gameScreen = mkEl(); el.gameScreen.classList.remove = c => removed.push(c); el.specPill = { parentNode: { removeChild: e => removed.push('pill') } }; el.specLeaveBtn = { parentNode: { removeChild: e => removed.push('btn') } };
+    S.cleanup();
+    ok(removed.join() === 'spectating,pill,btn' && (js.match(/Spectate\.cleanup\(\)/g) || []).length === 2 && /socket\.on\('waiting'[^\n]*\n\s*window\._isSpectator = false;/.test(js), 'S29) ふつうの対戦・待機に移る時、観戦の印と表示を外す(残ると操作ボタンが隠れ、操作も送られない)'); }
 
   _log('RESULT: ' + (fails ? 'FAIL (' + fails + ')' : 'PASS')); process.exit(fails ? 1 : 0);
 })();

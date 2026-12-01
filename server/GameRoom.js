@@ -170,14 +170,16 @@ class GameRoom {
   watchNames() { return Spectate.names(this); }
   // 名前入りのログ: 対戦している2人には本当の名前、観戦者には見せてよい名前で送る
   _logNamed(seat, text) {
-    const n = this.names[seat] || 'P' + (seat + 1);
+    const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // 画面はログを HTML として入れるので、名前の記号は文字に直す
+    const n = escH(this.names[seat] || 'P' + (seat + 1));
     for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', n + text);
-    this._toWatchers('log', () => this.watchNames()[seat] + text);
+    this._toWatchers('log', () => escH(this.watchNames()[seat]) + text);
   }
   _watchInfo() { this._toWatchers('watchInfo', () => ({ count: this.spectators.size })); }
   // 観戦を始める。今の盤面・残り時間をすぐ送る。返り値: true=入れた
   addWatcher(socket) {
     if (!Spectate.watchable(this)) return false;
+    if (socket.connected === false) return false; // もう切れている接続は入れない(枠を埋めたままになる)
     if (!this.spectators) this.spectators = new Set();
     if (!this.spectators.has(socket) && this.spectators.size >= Spectate.MAX_WATCHERS) return false;
     this.spectators.add(socket);
@@ -398,7 +400,7 @@ class GameRoom {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('log', msg);
       }
-      this._toWatchers('log', msg);
+      // 観戦者には送らない: 「NARI:○○→手札」のように、山札から手札に加えたカードの名前が入るログがある(Codex指摘)。ログは画面に出していないので、見た目は変わらない
     });
     gs.on('toast', (data) => {
       for (let i = 0; i < 2; i++) {
@@ -542,6 +544,7 @@ class GameRoom {
   start() {
     this.state = 'playing';
     this.startedAt = Date.now();
+    this.showName = [0, 1].map(i => !!(this.sockets[i] && this.sockets[i].specName === true));
     this.game = new GameState(this.roomId);
     const gs = this.game;
     this._setupGameEvents(gs);

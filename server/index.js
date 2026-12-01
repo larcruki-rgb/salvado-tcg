@@ -582,7 +582,7 @@ io.on('connection', (socket) => {
     const id = data && typeof data.id === 'string' ? data.id : '';
     const _seq = beginStart(socket);
     const flags = await Lobby.getFlags();
-    if (socket._startSeq !== _seq) return; // 待っている間に別の操作をした
+    if (socket._startSeq !== _seq || socket.connected === false) return; // 待っている間に別の操作をした・切断した
     if (!flags.newUi167) { socket.emit('spectateFailed', { msg: '観戦はまだ使えません' }); return; } // 画面を出すスイッチが開くまでは使えない
     if (inLivePvp(socket)) { socket.emit('spectateFailed', { msg: '対戦中は観戦できません' }); return; } // 観戦に移ると今の対戦を捨てることになるので断る
     const room = Spectate.findByWatchId(rooms, id);
@@ -592,7 +592,7 @@ io.on('connection', (socket) => {
     socket.roomId = null; socket.seat = undefined;
     if (!room.addWatcher(socket)) socket.emit('spectateFailed', { msg: 'この対戦はもう終わっています' });
   });
-  socket.on('stopSpectate', () => { if (socket.watchRoom) socket.watchRoom.removeWatcher(socket); });
+  socket.on('stopSpectate', () => { beginStart(socket); if (socket.watchRoom) socket.watchRoom.removeWatcher(socket); }); // 始めかけの観戦(スイッチの確認待ち)も取り消す
   // 設定「観戦で自分の名前を出す」を変えた。対戦の途中なら、見ている人の表示もすぐ直す
   socket.on('specPref', (data) => {
     socket.specName = !!(data && data.showName === true);
@@ -869,6 +869,7 @@ io.on('connection', (socket) => {
       let old = room.sockets[seat];
       socket.seat = seat;
       socket.roomId = rid;
+      if (socket.watchRoom) socket.watchRoom.removeWatcher(socket); // 観戦中だった接続が自分の対戦に戻る: 観戦から外す(2つの対戦の盤面が混ざらないように)
       room.sockets[seat] = socket; // 先に席を新しい接続に差し替える(古い接続の切断処理が「対戦離脱」と誤認しないように)
       if (room.showName && room.showName[seat] !== (socket.specName === true)) { room.showName[seat] = socket.specName === true; room.pushWatchNames(); } // 観戦で名前を出す設定は、戻ってきた接続のものにする
       socket.join(rid);
