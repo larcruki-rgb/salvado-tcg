@@ -101,7 +101,7 @@
     h += '<div id="trList" class="tr-list">' + listHTML() + '</div>';
     h += '<div class="tr-row tr-slots">' + [0, 1, 2, 3, 4].slice(0, SLOTS).map(function (i) { var has = !!get(SLOT_KEY + i); return '<span class="tr-slot">保存' + (i + 1) + '<br><button type="button" class="tr-mini" onclick="Training.save(' + i + ')">保存</button>' + (has ? '<button type="button" class="tr-mini load" onclick="Training.load(' + i + ')">読込</button>' : '') + '</span>'; }).join('') + '</div>';
     h += '<div class="tr-note">山札は今のデッキ（シャッフル）。戦績には残りません。</div>';
-    h += '<div class="qm-menu"><button class="qm-btn cyan" onclick="Training.start()">スタート</button></div><div><button class="qm-back" onclick="showQuestSelect()">戻る</button></div></div>';
+    h += '<div class="qm-menu"><button class="qm-btn cyan" onclick="Training.start()">スタート</button></div><div class="tr-back"><button class="qm-back" onclick="showQuestSelect()">戻る</button></div></div>';
     showModal(h, 'pop');
     refresh();
   }
