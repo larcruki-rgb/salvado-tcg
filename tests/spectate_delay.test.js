@@ -89,7 +89,10 @@ Spectate.initHandsOn(true); // サーバーは起動時に設定を読んで入�
       const soft = await Settings.get('lobby_flags_test_' + Date.now(), { watchHands: true }); // ふつうの読み方は、読めないと既定値を返す
       db.getSetting = async () => JSON.stringify({ watchHands: false }); const v = await Settings.getStrict('lobby_flags'); db.getSetting = async () => null; const v0 = await Settings.getStrict('lobby_flags'); db.getSetting = og;
       ok(threw && soft.watchHands === true && v.watchHands === false && v0 === undefined && js.indexOf("Settings.getStrict('lobby_flags').then(f => Spectate.initHandsOn(!(f && f.watchHands === false)))") > 0 && js.indexOf('Lobby.getFlags().then(f => Spectate.initHandsOn') < 0,
-        'D28) 起動時にDBを読めなかったら、手札のスイッチは閉じたまま読み直す(既定値の「見せる」で開かない)'); }
+        'D28) 起動時にDBを読めなかったら、手札のスイッチは閉じたまま読み直す(既定値の「見せる」で開かない)');
+      const h = js.slice(js.indexOf("app.post('/api/app/lobby-flags'"), js.indexOf("await Settings.set('lobby_flags', next)"));
+      ok(h.indexOf("const stored = await Settings.getStrict('lobby_flags'); const cur = Object.assign({}, Lobby.DEFAULT_FLAGS, stored || {});") > 0 && h.indexOf('Lobby.getFlags()') < 0,
+        'D29) 管理用の設定変更は、元の設定を読めなかったら何も保存しない(ほかの項目を変えただけで、閉じた手札のスイッチが既定値に戻らない)'); }
     stop(x); }
 
   // ロビーのスイッチ watchHands を閉じる → その時から、流れる盤面は手札なし

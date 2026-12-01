@@ -1308,7 +1308,9 @@ app.post('/api/app/lobby-flags', async (req, res) => {
   const token = process.env.BOARD_ADMIN_TOKEN || '';
   if (!token || req.get('x-admin-token') !== token) return res.status(403).json({ error: 'forbidden' });
   try {
-    const b = req.body || {}; const cur = await Lobby.getFlags(); const next = Object.assign({}, cur);
+    // 元の設定は「読めなければ例外」の読み方で取る。Lobby.getFlags は読めないと既定値を返すので、それを元に保存すると、
+    // ほかの項目を変えただけで、閉じてあった手札のスイッチ(既定=見せる)などが既定値に戻ってしまう(Codex指摘)。読めなかったら何も変えずに 500
+    const b = req.body || {}; const stored = await Settings.getStrict('lobby_flags'); const cur = Object.assign({}, Lobby.DEFAULT_FLAGS, stored || {}); const next = Object.assign({}, cur);
     if (b.showPlayedToday !== undefined) { if (typeof b.showPlayedToday !== 'boolean') return res.status(400).json({ error: 'showPlayedToday は true/false' }); next.showPlayedToday = b.showPlayedToday; }
     if (b.starterDeck !== undefined) { if (!require('../shared/cards').STARTER_DECKS[b.starterDeck]) return res.status(400).json({ error: 'starterDeck は fantasy / lovecome / creator' }); next.starterDeck = b.starterDeck; }
     if (b.newUi167 !== undefined) { if (typeof b.newUi167 !== 'boolean') return res.status(400).json({ error: 'newUi167 は true/false' }); next.newUi167 = b.newUi167; }
