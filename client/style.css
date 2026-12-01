@@ -1737,3 +1737,37 @@ body.has-banner #lobbyScreen.active{height:calc(100vh - var(--ad-reserve,0px));}
 /* 赤(相手待ち)と橙(募集あり)が同時: 赤を上、橙を下に重ねる */
 #lobbyScreen button.qm-both .qm-waiting-tag{bottom:24px;}
 #lobbyScreen button.qm-both .qm-recruit-tag{bottom:4px;}
+
+/* ===== トレーニング(client/training.js) ===== */
+.tr-wrap{width:min(560px,86vw);margin:0 auto;text-align:left;}
+.modal-content[data-mode="pop"] .tr-wrap .qm-title{display:block;width:fit-content;margin:0 auto 10px;}
+.tr-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin:6px 0;font-size:13px;font-weight:800;}
+.tr-row input[type=number]{width:76px;font-size:16px;padding:4px 6px;border:2px solid #ffd9a8;border-radius:10px;}
+.tr-row input[type=text]{width:100%;max-width:320px;font-size:16px;padding:6px 10px;border:2px solid #ffd9a8;border-radius:999px;}
+.modal-content[data-mode="pop"] .tr-seg,.modal-content[data-mode="pop"] .tr-mini{margin:0;min-width:0;box-shadow:none;text-shadow:none;border:2px solid #ffd9a8;background:#fff;color:#a07434;font-weight:800;border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;}
+.modal-content[data-mode="pop"] .tr-seg.on{background:#2fb6cb;border-color:#2fb6cb;color:#fff;}
+.modal-content[data-mode="pop"] .tr-mini{padding:3px 9px;font-size:11px;}
+.modal-content[data-mode="pop"] .tr-mini.load{background:#e4f8fb;border-color:#9fdde8;color:#12808a;margin-left:3px;}
+.tr-zone{border:2px solid #ffe6c4;background:#fff7ea;border-radius:14px;padding:6px 10px;margin-bottom:6px;cursor:pointer;}
+.tr-zone.on{border-color:#2fb6cb;background:#eefbfd;}
+.tr-zn{font-size:12px;font-weight:900;color:#5a4a32;}
+.tr-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;min-height:24px;}
+.modal-content[data-mode="pop"] .tr-chip{margin:0;min-width:0;box-shadow:none;text-shadow:none;border:none;background:#ffd9a8;color:#5a4a32;border-radius:999px;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer;}
+.tr-unit{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center;border-radius:14px;padding:2px;}
+.tr-unit.on{outline:2px solid #2fb6cb;background:#d8f5fa;}
+.modal-content[data-mode="pop"] .tr-chip.en{background:#e0d4f7;color:#5b3fa0;}
+.modal-content[data-mode="pop"] .tr-chip.del{background:#fff;color:#c05a4a;border:1px solid #f0c0b4;padding:3px 7px;}
+.tr-target{font-size:12px;font-weight:800;color:#12808a;text-align:center;margin:4px 0;}
+.tr-empty{font-size:11px;color:#b8a888;}
+.tr-msg{min-height:16px;font-size:12px;font-weight:700;color:#d0503c;text-align:center;}
+.tr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;max-height:200px;overflow-y:auto;border:2px solid #ffe6c4;border-radius:14px;padding:6px;background:#fff;}
+.modal-content[data-mode="pop"] .tr-card{margin:0;min-width:0;width:100%;box-shadow:none;text-shadow:none;display:flex;align-items:center;gap:6px;border:1px solid #ffe6c4;background:#fffdf8;color:#5a4a32;border-radius:10px;font-size:12px;padding:6px 8px;cursor:pointer;text-align:left;}
+.tr-card b{background:#2fb6cb;color:#fff;border-radius:999px;min-width:20px;text-align:center;font-size:11px;}
+.tr-card small{margin-left:auto;color:#a09070;}
+.tr-slots{gap:10px;}
+.tr-slot{font-size:11px;text-align:center;line-height:1.7;}
+.tr-note{font-size:11px;color:#9a8666;text-align:center;margin-bottom:8px;}
+.ham-training{display:none;}
+.hamburger-panel.training .ham-training{display:block;}
+.hamburger-panel.training .ham-normal{display:none;}
+.ham-training button{display:block;width:100%;margin-bottom:6px;border:2px solid #9fdde8;background:#e4f8fb;color:#12808a;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer;}

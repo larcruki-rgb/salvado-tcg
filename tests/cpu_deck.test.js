@@ -56,6 +56,9 @@ ok(CpuDeck.THEME_LABEL.lovecome === 'ラブコメ' && CpuDeck.THEME_LABEL.fantas
   // 「旧」を見ている最中に閉じられたら、週間に戻る。開いている間・ほかの期間の時は触らない
   el.endlessRankingPeriod = { value: 'old' }; api.setNewUi167(true); const keep = el.endlessRankingPeriod.value; api.setNewUi167(false); const back = el.endlessRankingPeriod.value;
   el.endlessRankingPeriod.value = '30'; api.setNewUi167(false); const other = el.endlessRankingPeriod.value;
-  ok(keep === 'old' && back === '7' && other === '30', 'D5) 「旧」を選んだまま閉じられたら週間に戻る(' + keep + ' → ' + back + ')・月間はそのまま(' + other + ')'); }
+  ok(keep === 'old' && back === '7' && other === '30', 'D5) 「旧」を選んだまま閉じられたら週間に戻る(' + keep + ' → ' + back + ')・月間はそのまま(' + other + ')');
+  // トレーニングの入口も同じスイッチの中(クエストモードの一覧に、開いている時だけ足す)
+  const tr = js.split('\n').filter(l => l.indexOf('Training.open()') >= 0);
+  ok(tr.length === 1 && /^\s*if \(_newUi167\) html \+=/.test(tr[0]), 'D6) トレーニングの入口は1か所で、スイッチが開いている時だけ出す'); }
 
 console.log('RESULT: ' + (fails ? 'FAIL' : 'PASS')); process.exit(fails ? 1 : 0);

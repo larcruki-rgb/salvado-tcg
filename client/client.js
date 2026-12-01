@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 167;
+var CLIENT_V = 168;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE });
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -731,7 +731,7 @@ var _qmRetryTimer = null, _qmCallRid = null, _qmSendAt = 0;
 function _qmRetryStop() { if (_qmRetryTimer) { clearTimeout(_qmRetryTimer); _qmRetryTimer = null; } }
 function _qmRetryCancel() { _qmRetryStop(); _qmCallRid = null; _qmSendAt = 0; } // サーバーから「別の待機・対戦に入った」と返ってきた時
 // 別の対戦や部屋を始める操作をした時点で、自動の探し直しの予約を取り消す(返事を待ってからでは、作った部屋を自動の分が閉じてしまう)
-(function() { var _emit = socket.emit, START = { createRoom: 1, joinRoom: 1, aiMatch: 1, questMatch: 1, puzzleMatch: 1, endlessBoss: 1, bossRush: 1, tutorialMatch: 1, rejoin: 1 };
+(function() { var _emit = socket.emit, START = { createRoom: 1, joinRoom: 1, aiMatch: 1, questMatch: 1, puzzleMatch: 1, trainingMatch: 1, endlessBoss: 1, bossRush: 1, tutorialMatch: 1, rejoin: 1 };
   socket.emit = function(ev) { if (START[ev]) { _qmRetryStop(); _qmSendAt = Date.now(); } return _emit.apply(socket, arguments); }; })();
 function quickMatch(auto) {
   _qmRetryStop();
@@ -823,6 +823,7 @@ function showQuestSelect() {
   html += '<button class="qm-btn cyan" onclick="showQuestList()"><img class="qm-ic" src="img/lobby_icon_quest_normal.png" alt=""> 通常クエスト</button>';
   html += '<button class="qm-btn red" onclick="showBossRush()"><img class="qm-ic" src="img/lobby_icon_bossrush.png" alt=""> ボスラッシュ</button>';
   html += '<button class="qm-btn purple" onclick="showPuzzleQuest()"><img class="qm-ic" src="img/lobby_icon_puzzle.png" alt=""> パズル</button>';
+  if (_newUi167) html += '<button class="qm-btn cyan" onclick="Training.open()">🛠 トレーニング</button>'; // スイッチが開くまで出さない(アプリと同じタイミングで出す)
   if (hasReward) html += '<button class="qm-btn gold" onclick="showRewardQuests()">🎁 報酬クエスト</button>';
   html += '</div>';
   html += '<div><button class="qm-back" onclick="closeModal()">閉じる</button></div>';
@@ -1007,12 +1008,13 @@ function applyPlayerNames() {
   if (opp) { opp.textContent = on; opp.title = on; opp.onclick = function(){ if (typeof showToast === 'function') showToast('相手: ' + on); }; }
   if (me) { me.textContent = mn; me.title = mn; me.onclick = function(){ if (typeof showToast === 'function') showToast('自分: ' + mn); }; }
 }
-socket.on('joined', ({ roomId, seat, names, isEndless }) => {
+socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr }) => {
   _qmRetryCancel(); // 別の対戦が始まった: 自動の探し直しはやめる
   _setQuickMatchUI(false);
   _matchOver = false;
   mySeat = seat;
   _isEndless = !!isEndless;
+  window._isTraining = !!_tr; // トレーニング中(メニューと結果画面を変える)
   _playerNames = Array.isArray(names) ? names.slice(0, 2) : [null, null];
   _waitSeat = -1;
   applyPlayerNames();
@@ -1396,6 +1398,7 @@ var END_REASON_TEXT = {
 };
 socket.on('gameOver', ({ youWin, endlessStage, reason }) => {
   _matchOver = true;
+  if (window._isTraining) { showModal(Training.resultHTML(youWin, reason)); return; }
   if (isTutorial) { _tourClearSpot(); hideGuide(); } // チュートリアル中に降参した時、ツアーの枠や案内が結果画面に残らないように
   var img = youWin ? 'img/win.png' : 'img/lose.png';
   var bg = youWin ? '#ffe9c4' : '#ffffff';

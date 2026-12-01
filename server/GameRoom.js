@@ -1,6 +1,7 @@
 const GameState = require('./GameState');
 const AIPlayer = require('./AIPlayer');
 const TutorialPlayer = require('./TutorialPlayer');
+const DummyPlayer = require('./DummyPlayer');
 const EventEmitter = require('events');
 const { recordMatch, recordEndless, ENDLESS_SEASON } = require('./Ranking');
 const db = require('./db');
@@ -214,6 +215,7 @@ class GameRoom {
   // 質問(プロンプト)の制限時間
   _armPromptTimeout(player) {
     if (this.isAI && player === 1) return; // CPU側の質問はAIが自分で答える
+    if (this.isTraining) return; // トレーニングは考える時間を制限しない
     if (this.isTutorial) return; // チュートリアルは制限時間なし(割り込みの自動パスで台本のキャマキリが破壊され、進行不能になる)
     this._clearPromptTimeout(player);
     if (!this._promptTimers) this._promptTimers = [null, null];
@@ -476,7 +478,7 @@ class GameRoom {
           if (pid) recordMatch(pid, this.names[i], winner === i);
           if (pid) db.recordMatch(pid, 'ranked', winner === i ? 'win' : 'lose', { reason: detail.reason, turn: detail.turn, opp: detail.opp[i], first: i === detail.firstSeat }).catch(e => console.error('db recordMatch error:', e.message));
         }
-      } else if (this.isAI && !this.isTutorial) {
+      } else if (this.isAI && !this.isTutorial && !this.isTraining) { // トレーニングは戦績に残さない
         // CPU戦/クエスト/ボスラッシュは「自分の戦績」用にだけ記録(ランキング集計には含めない)
         let pid = this.playerIds && this.playerIds[0];
         let mode = this.questId ? 'quest' : (this.isBossRush ? 'boss' : 'cpu');
@@ -499,6 +501,8 @@ class GameRoom {
       if (this.isTutorial) {
         this.ai = new TutorialPlayer(this._aiSocket, gs);
         console.log('[GameRoom] Tutorial opponent created');
+      } else if (this.isTraining && this.trainingSetup.opp === 'dummy') {
+        this.ai = new DummyPlayer(this._aiSocket, gs);
       } else {
         this.ai = new AIPlayer(this._aiSocket, gs);
         console.log('[GameRoom] AI created (socket-route)');
@@ -514,6 +518,8 @@ class GameRoom {
       gs.initBossRush(this.deckDefs && this.deckDefs[0], this.bossRushStage, this.bossRushLife, null, null, bossData);
     } else if (this.isBossRush) {
       gs.initBossRush(this.deckDefs && this.deckDefs[0], this.bossRushStage, this.bossRushLife, this.bossRushCourseId);
+    } else if (this.isTraining) {
+      gs.initTraining(this.trainingSetup, this.deckDefs && this.deckDefs[0]);
     } else if (this.puzzleId) {
       gs.initPuzzle(this.puzzleId);
     } else {

@@ -15,7 +15,13 @@
     panel = document.createElement('div');
     panel.className = 'hamburger-panel';
     panel.innerHTML =
-      '<div class="ham-section">' +
+      '<div class="ham-section ham-training">' +
+        '<h4>トレーニング</h4>' +
+        '<button type="button" onclick="Training.retry()">同じ盤面でやり直す</button>' +
+        '<button type="button" onclick="Training.edit()">盤面を組み直す</button>' +
+        '<button type="button" onclick="location.reload()">ロビーに戻る</button>' +
+      '</div>' +
+      '<div class="ham-section ham-normal">' +
         '<h4>メニュー</h4>' +
         '<button class="ham-surrender" type="button">降参する</button>' +
       '</div>' +
@@ -54,6 +60,7 @@
 
     btn.addEventListener('click', function(e){
       e.stopPropagation();
+      panel.classList.toggle('training', !!window._isTraining); // トレーニング中は「降参する」の代わりにやり直し等を出す
       var open = panel.classList.toggle('open');
       if(open){
         var r = btn.getBoundingClientRect();

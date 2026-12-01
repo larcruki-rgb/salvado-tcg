@@ -10,6 +10,7 @@ const InquiryMailer = require('./InquiryMailer');
 const db = require('./db');
 const Auth = require('./auth');
 const DeckValidation = require('./deckValidation');
+const Training = require('./training');
 const Unlocks = require('./unlocks');
 const AppGate = require('./appGate');
 const Release = require('./release');
@@ -541,6 +542,36 @@ io.on('connection', (socket) => {
     socket.emit('joined', { roomId, seat, names: [name || 'あなた', 'BOSS'], isBossRush: true, isEndless: true });
   });
 
+  // トレーニング: 好きな盤面から始める(盤面の検証は server/training.js)
+  socket.on('trainingMatch', async (data) => {
+    if (appBlocked(socket)) return;
+    let name = data && data.name;
+    let deck = data && data.deck;
+    let playerId = Auth.trustedPid(socket, data && data.playerId);
+    name = Auth.guestSafeName(name, playerId);
+    if (deck === undefined || deck === null) deck = Lobby.starterDeckDef(Lobby.starterDeckSync());
+    const setup = Training.cleanSetup(data && data.setup);
+    const _seq = beginStart(socket);
+    const need = DeckValidation.needsUnlockCheck(deck, playerId) || DeckValidation.needsUnlockCheck(Training.asDeck(setup), playerId);
+    const unlocked = need ? await unlocksFor(socket, playerId, _seq) : null;
+    if (unlocked === false) return;
+    const reject = (reason, cards) => { socket.emit('deckRejected', { reason, cards: cards || [] }); socket.emit('error', { msg: reason }); };
+    const v = DeckValidation.validateDeck(playerId, deck, unlocked);
+    if (!v.ok) { reject(v.reason || 'デッキが不正です', v.cards); return; }
+    const locked = Training.lockedNames(playerId, setup, unlocked);
+    if (locked.length > 0) { reject('「' + locked.join('」「') + '」はまだ使えないので、盤面に置けません'); return; }
+    let roomId = 'training_' + generateRoomId();
+    let room = new GameRoom(roomId);
+    room.isTraining = true;
+    room.trainingSetup = setup;
+    rooms.set(roomId, room);
+    detachSocketFromRooms(socket); // 検証が全部通ってから前の部屋を抜ける
+    let seat = room.join(socket, name, deck, playerId);
+    socket.join(roomId);
+    socket.emit('joined', { roomId, seat, names: [name || 'あなた', setup.opp === 'cpu' ? 'CPU' : '動かない相手'], isTraining: true });
+    room.joinAI(null);
+  });
+
   socket.on('puzzleMatch', (data) => {
     if (appBlocked(socket)) return;
     beginStart(socket);
@@ -764,6 +795,7 @@ io.on('connection', (socket) => {
       let sameDevice = !!(keyRoom && keyReq && keyRoom === keyReq);
       // 別の端末からは戻れない(同じアカウントを2台で開いた時に、他方の対戦へ引き込まれるのを防ぐ)。鍵の無い旧クライアント同士は従来通り
       if (keyRoom && !sameDevice) continue; // 鍵付きの席は同じ鍵の要求だけ通す(鍵を省略した要求も拒否)
+      if (startup && room.isTraining) continue; // トレーニングは再読込したら終わり(やり直しで前の盤面に戻さない)
       if (startup && room.isTutorial) continue; // チュートリアルは起動時の自動復帰の対象外(「ロビーに戻る」で戻れなくなるため)
       // その席に生きている別の接続がいるなら横取りしない。ただし同じ端末の再起動(強制終了直後で古い接続がまだ切断検知されていない)なら置き換える
       if (cur && cur !== socket && cur.connected !== false && !sameDevice) continue;
@@ -812,7 +844,7 @@ io.on('connection', (socket) => {
       room.sockets[seat] = socket; // 先に席を新しい接続に差し替える(古い接続の切断処理が「対戦離脱」と誤認しないように)
       socket.join(rid);
       if (old && old !== socket) { old.roomId = null; old.seat = undefined; try { old.disconnect(true); } catch (e) {} } // 同じ端末の古い接続を切る
-      socket.emit('joined', { roomId: rid, seat, names: room.names, rejoin: true, isBossRush: !!room.isBossRush, isEndless: !!room.isEndless });
+      socket.emit('joined', { roomId: rid, seat, names: room.names, rejoin: true, isBossRush: !!room.isBossRush, isEndless: !!room.isEndless, isTraining: !!room.isTraining });
       let gs = room.game;
       if (gs) {
         // ターン制限の残り時間を送り直す(送らないと復帰後に表示が無いまま時間切れになる)

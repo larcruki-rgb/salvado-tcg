@@ -604,6 +604,35 @@ class GameState extends EventEmitter {
     this.emit('turnScreen', { player: this.G.cp, turn: this.G.turn });
   }
 
+  // トレーニング: 指定した盤面から、自分の番で始める(setup は server/training.js で検証済み)。山札は自分のデッキ、相手は既定の山札
+  initTraining(setup, deckDef) {
+    const mc = (id) => makeCard(CARD_DB.find(c => c.id === id));
+    [setup.me, setup.op].forEach((side, i) => {
+      const P = this.G.players[i];
+      P.life = side.life;
+      P.field = side.field.map(f => {
+        const c = mc(f.id); c.summonSick = false;
+        f.en.forEach(e => { // 付く能力は handleEnchantTarget と同じ
+          c.enchantments.push({ id: e, src: mc(e) });
+          const add = a => { if (!c.abilities.includes(a)) c.abilities.push(a); };
+          if (e === 'rena') add('flying');
+          if (e === 'smasher') { add('haste'); if (c.id === 'yuri') add('flying'); }
+          if (e === 'holy_sword') ['haste', 'vigilance', 'activated_holy_sword'].forEach(add);
+        });
+        return c;
+      });
+      P.hand = side.hand.map(mc);
+      P.grave = side.grave.map(mc);
+      P.mana = [];
+      for (let k = 0; k < side.mana; k++) { const m = mc('kaera'); m.manaTapped = false; P.mana.push(m); }
+      P.deck = buildDeck(i === 0 ? deckDef : null);
+    });
+    this.G.cp = 0;
+    this.G.phase = 'start'; this.G.turn = 1;
+    this.isTraining = true;
+    this.emit('turnScreen', { player: this.G.cp, turn: this.G.turn });
+  }
+
   initPuzzle(puzzleId) {
     const puzzle = PUZZLES.find(p => p.id === puzzleId);
     if (!puzzle) return;
