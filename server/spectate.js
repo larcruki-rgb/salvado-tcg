@@ -10,12 +10,14 @@ const LABELS = ['プレイヤーA', 'プレイヤーB'];   // 名前を出して
 const LIST_MAX = 5;                              // ロビーの一覧に出す件数
 
 // 見られる対戦か(対人戦で、進行中のものだけ)
+// 公開前のカードが入ったデッキの対戦か(先行テストの人どうしの対戦など)。場に出た公開前のカードが観戦者に見えてしまうので、見せない
+function hasUnreleased(room) {
+  const DV = require('./deckValidation');
+  return !!(room && Array.isArray(room.deckDefs) && room.deckDefs.some(d => d && DV.hasUnreleasedCards(d)));
+}
 function watchable(room) {
   if (!(room && room.state === 'playing' && room.game && !room.isAI && !room._aiSocket && !room.isTutorial && !room.questId && !room.puzzleId && !room.isTraining && !room.isBossRush)) return false;
-  // 公開前のカードが入ったデッキの対戦(先行テストの人どうし)は見せない。場に出た公開前のカードが、観戦者に見えてしまうため(Codex指摘)。公開されたら見られる
-  const DV = require('./deckValidation');
-  if (Array.isArray(room.deckDefs) && room.deckDefs.some(d => d && DV.hasUnreleasedCards(d))) return false;
-  return true;
+  return !hasUnreleased(room); // 公開されたら見られる
 }
 // 観戦用の合言葉(部屋のIDとは別。部屋のIDを一覧に出さないため)
 function ensureId(room) { if (!room.watchId) room.watchId = crypto.randomBytes(8).toString('hex'); return room.watchId; }
@@ -41,4 +43,4 @@ function liveList(rooms) {
     list: all.slice(0, LIST_MAX).map(r => { const n = names(r); return { id: ensureId(r), a: n[0], b: n[1], turn: (r.game && r.game.G && r.game.G.turn) || 1, watchers: r.spectators ? r.spectators.size : 0 }; }),
   };
 }
-module.exports = { MAX_WATCHERS, LABELS, watchable, ensureId, names, isDefaultName, findByWatchId, liveList };
+module.exports = { MAX_WATCHERS, LABELS, hasUnreleased, watchable, ensureId, names, isDefaultName, findByWatchId, liveList };

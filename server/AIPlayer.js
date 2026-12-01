@@ -226,7 +226,7 @@ class AIPlayer {
     }
 
     // 8: 残りのサポート（条件付きカードは除外）
-    const CONDITIONAL_SUPPORT = ['douga_henshuu','yashiro','nanase','seishun_kiben'];
+    const CONDITIONAL_SUPPORT = ['douga_henshuu','yashiro','nanase','seishun_kiben','membership']; // membership: CPU は使わない(応援に置くだけ)
     let anySupport = hand.map((c, i) => ({ c, i }))
       .filter(x => x.c.type === 'support' && x.c.speed !== 'instant' && x.c.cost <= usableMana && !CONDITIONAL_SUPPORT.includes(x.c.id))
       .sort((a, b) => b.c.cost - a.c.cost);
@@ -781,6 +781,7 @@ class AIPlayer {
           let worst = data.cards.reduce((a, b) => a.cost <= b.cost ? a : b);
           this.respond({ idx: worst.idx });
         } break;
+      case 'membership_pick': this.respond({ idx: -1 }); break; // CPU はメンバーシップ限定コンテンツを使わない(念のため、聞かれたらやめる)
       case 'seishun_kiben_target':
       case 'free_play':
         if (data.targets && data.targets.length > 0) {
