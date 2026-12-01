@@ -142,9 +142,16 @@
     afterReload: function () {
       var v = null; try { v = sessionStorage.getItem(AUTO_KEY); sessionStorage.removeItem(AUTO_KEY); } catch (e) {}
       if (v !== 'start' && v !== 'edit') return false;
-      // 解除情報を読み終えてから(読む前だと、報酬カードが盤面から外れてしまう)
-      var go = function () { st = normalize(get(DRAFT_KEY)); if (v === 'start') T.send(); else render(); };
-      loadUnlocks(function () { if (_unlocked) go(); else setTimeout(go, 1200); });
+      // 解除情報を読み終えてから(読む前だと、報酬カード・公開スイッチ付きのカードが盤面から外れてしまう)。
+      // 読み込み中は待ち、失敗していたら読み直す。約10秒待っても読めない時は、下書きに触らずにやめる(Codex指摘: 決まった時間だけ待つと、遅い回線でカードが外れる)
+      var n = 0;
+      var go = function () {
+        if (_unlocked) { st = normalize(get(DRAFT_KEY)); if (v === 'start') T.send(); else render(); return; }
+        if (n++ >= 20) { showModal('<div style="text-align:center;"><h3>カード情報を読み込めませんでした</h3><p>通信の良い所で、もう一度お試しください。盤面はそのまま残っています。</p><button onclick="Training.' + (v === 'start' ? 'retry' : 'edit') + '()">もう一度</button> <button onclick="closeModal()">閉じる</button></div>'); return; }
+        if (!_unlockLoading) loadUnlocks();
+        setTimeout(go, 500);
+      };
+      go();
       return true;
     },
     resultHTML: function (youWin, reason) {

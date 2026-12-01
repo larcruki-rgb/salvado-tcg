@@ -38,5 +38,21 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   { const x = mk({ opp: 'dummy' }); x.act('startTurn'); x.act('surrender'); await wait(300); ok(x.ev.some(e => e[0] === 'gameOver'), 'T8) 降参で終われる'); x.room.ai.stop(); }
   { const x = mk({ opp: 'dummy' }); x.room._promptTimers = null; x.gs.pendingPrompt[0] = { type: 'chain', data: {} }; x.room._armPromptTimeout(0); ok(!x.room._promptTimers || !x.room._promptTimers[0], 'T9) 質問に時間制限がかからない'); x.room.ai.stop(); }
   ok(rec.length === 0, 'T10) 戦績に残らない(' + rec.length + '件)');
+  // 画面側(client/training.js): やり直しは、解除情報を読み終えるまで待つ。読めない時は下書きに触らずにやめる
+  { const { CARD_DB } = require(path.join(ROOT, 'shared/cards.js')); const src = require('fs').readFileSync(path.join(ROOT, 'client/training.js'), 'utf8');
+    const mkEnv = (auto) => { const ls = { salvado_training_draft: JSON.stringify({ opp: 'dummy', me: { hand: ['zeratine', 'kaera'] }, op: {} }) }, ss = { salvadoTrainingAuto: auto }, sent = [], modals = [];
+      const env = { window: {}, sent, modals, ls, _unlocked: null, _unlockLoading: true, loads: 0, DECK_CARDS: [], document: { getElementById: () => null },
+        localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } }, sessionStorage: { getItem: k => (k in ss ? ss[k] : null), setItem: (k, v) => { ss[k] = v; }, removeItem: k => { delete ss[k]; } },
+        socket: { emit: (e, d) => sent.push([e, JSON.parse(JSON.stringify(d))]) }, getDisplayName: () => 'P', getMyDeckDef: () => [], getPlayerId: () => 'u_x', getCardDB: id => CARD_DB.find(c => c.id === id),
+        isCardLocked: () => false, showModal: h => modals.push(h), closeModal: () => {}, setTimeout: (f, ms) => setTimeout(f, ms / 20) };
+      env.isHiddenNewCard = id => id === 'zeratine' && !env._unlocked; // 解除情報を読む前は、公開スイッチ付きのカードは「まだ使えない」に見える
+      env.loadUnlocks = () => { env.loads++; };
+      new Function('env', 'with (env) {' + src + '}')(env); return env; };
+    const a = mkEnv('start'); const started = a.window.Training.afterReload(); await wait(150); // 元の作りなら 1.2秒(ここでは60ms)で、ゼラチネが外れた盤面を送っていた
+    const early = a.sent.length; a._unlocked = { cards: [] }; a._unlockLoading = false; await wait(100);
+    ok(started === true && early === 0 && a.sent.length === 1 && a.sent[0][1].setup.me.hand.join() === 'zeratine,kaera', 'T15) やり直しは、解除情報を読み終えてから送る(遅くてもカードが外れない: ' + (a.sent[0] && a.sent[0][1].setup.me.hand.join()) + ')');
+    const b = mkEnv('edit'); b._unlockLoading = false; b.window.Training.afterReload(); await wait(700);
+    ok(b.sent.length === 0 && b.modals.length === 1 && b.modals[0].indexOf('Training.edit()') >= 0 && b.loads >= 1 && JSON.parse(b.ls.salvado_training_draft).me.hand.join() === 'zeratine,kaera', 'T16) 読めないままの時は始めず、下書きも書き換えない(読み直し ' + b.loads + '回)');
+    const c = mkEnv(null); ok(c.window.Training.afterReload() === false && c.loads === 0, 'T17) やり直しの印が無い起動では何もしない'); }
   _log('RESULT: ' + (fails ? 'FAIL (' + fails + ')' : 'PASS')); process.exit(fails ? 1 : 0);
 })();
