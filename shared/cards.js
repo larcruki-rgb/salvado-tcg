@@ -75,9 +75,9 @@ const CARD_DB=[
 {id:'black_vortex',release:'maou13',acquire:'quest',art:'img/black_vortex.jpg',name:'ブラックヴォルテックス号',type:'creature',subtype:['船'],cost:3,power:0,toughness:300,abilities:['cannot_attack','cannot_block','lord_monster','regen_black_vortex'],text:'攻撃・ブロック不可/自分の魔物+100/+100/自分の13魔王・魔王・魔物の破壊時、これを生贄(蘇生不可)にして蘇生',flavor:'たらら～♪',deckMax:2},
 {id:'menhera',release:'maou13',acquire:'quest',art:'img/menhera.jpg',name:'メンヘラヒロイン',type:'creature',subtype:['人間'],cost:2,power:100,toughness:100,abilities:['menhera_power'],text:'場のヒロイン1体につき攻撃+100',flavor:'私以外の女と話さないで',deckMax:4},
 {id:'yandere',release:'maou13',acquire:'quest',art:'img/yandere.jpg',name:'ヤンデレヒロイン',type:'creature',subtype:['人間'],cost:2,power:100,toughness:100,abilities:['yandere_power'],text:'自分のゴミ箱の主人公1枚につき攻撃+100',flavor:'あなたは私のことだけを見ていてくださいね',deckMax:4},
-// ---- 2026-12 「傷つくあなたが好き」の2枚(公開グループ ousatsu)。copies 無し。クエスト quest_11 の報酬。絵はまだ無い(art を足すこと) ----
-{id:'steil',release:'ousatsu',acquire:'quest',name:'勇者 ステイル',type:'creature',subtype:['人間','勇者','主人公'],cost:4,power:400,toughness:400,abilities:[],text:'',flavor:'僕は勇者ステイル！ お前を倒す者の名だ！',hero:true,deckMax:2},
-{id:'atria',release:'ousatsu',acquire:'quest',name:'鏖殺公 アトリア',type:'creature',subtype:['魔王','13魔王','ヒロイン'],cost:5,power:400,toughness:200,abilities:['activated_atria_heal','regen_atria','atria_joy'],text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',flavor:'素晴らしい。回復します',heroine:true,deckMax:2},
+// ---- 2026-12 「傷つくあなたが好き」の2枚(公開グループ ousatsu)。copies 無し。クエスト quest_11 の報酬。絵は元の漫画の清書から(ステイル=29ページ1コマ目・アトリア=15ページ1コマ目。2026-12-01 の仮置き。オーナーの確認待ち) ----
+{id:'steil',release:'ousatsu',acquire:'quest',art:'img/steil.jpg',name:'勇者 ステイル',type:'creature',subtype:['人間','勇者','主人公'],cost:4,power:400,toughness:400,abilities:[],text:'',flavor:'僕は勇者ステイル！ お前を倒す者の名だ！',hero:true,deckMax:2},
+{id:'atria',release:'ousatsu',acquire:'quest',art:'img/atria.jpg',name:'鏖殺公 アトリア',type:'creature',subtype:['魔王','13魔王','ヒロイン'],cost:5,power:400,toughness:200,abilities:['activated_atria_heal','regen_atria','atria_joy'],text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',flavor:'素晴らしい。回復します',heroine:true,deckMax:2},
 {id:'lucia',art:'img/lucia.png',artStyle:'object-position:center 30%;',name:'ドラゴン娘 ルシア',type:'creature',subtype:['人間','ドラゴン','ヒロイン'],cost:4,power:200,toughness:200,abilities:['activated_lucia_dragon','activated_lucia_breath'],text:'【応援3】(1ターンに1度):+300/+300飛行/【応援5】+T:自身以外全体200ダメージ',flavor:'なあ、アルス。こいつ食べていい？',heroine:true,copies:2},
 ];
 
@@ -277,6 +277,23 @@ function applyOldAppPatch(){
 // client.js はこのファイルより後に読まれるので、ページの読み込みが終わってから当てる
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyOldAppPatch); else applyOldAppPatch();
+}
+
+// 掲示板の「カードを添付」の一覧から、公開前のカードを取り除く(2026-12)。
+// 配布済みアプリに同梱の board.js は CARD_DB をそのまま一覧にするので、公開スイッチが閉じているカードの名前・絵が見えてしまう。
+// 一覧(#boardCardGrid)が描かれた時に、その場で外す。新しい board.js(v12〜)は自分で絞るので、ここでは何も起きない
+function hideUnreleasedInBoardPicker(root){
+  if(typeof isHiddenNewCard!=='function') return 0;
+  var g=(root||document).getElementById('boardCardGrid'); if(!g) return 0;
+  var cs=g.querySelectorAll('.board-cardcell[data-cid]'),n=0;
+  for(var i=0;i<cs.length;i++){ if(isHiddenNewCard(cs[i].getAttribute('data-cid'))){ cs[i].parentNode.removeChild(cs[i]); n++; } }
+  return n;
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof MutationObserver!=='undefined'){
+  try{
+    var _startBoardPickerGuard=function(){ var p=document.getElementById('boardPanel')||document.body; if(!p) return; new MutationObserver(function(){ hideUnreleasedInBoardPicker(); }).observe(p,{childList:true,subtree:true}); };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_startBoardPickerGuard); else _startBoardPickerGuard();
+  }catch(e){}
 }
 
 // Node.js用エクスポート（ブラウザでは無視される）

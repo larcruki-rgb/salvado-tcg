@@ -98,6 +98,27 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     ok(oppTxt.indexOf(fuku.name) < 0 && oppTxt.indexOf(kawa.name) < 0 && wTxt.indexOf(fuku.name) < 0 && wTxt.indexOf(kawa.name) < 0 && opp.got.slice(n[1]).some(g => g[0] === 'stateUpdate'), 'S33) 相手にも観戦者にも、そのカードの名前はどこからも届かない(知らせ・ログ・盤面の履歴)');
     stop(x); }
 
+  // 公開前のカードが入ったデッキの対戦は、観戦できない(先行テストの人どうしの対戦で、公開前のカードが見えてしまうため)。公開されたら見られる
+  { const Release = require(path.join(ROOT, 'server/release.js')); const x = pvp();
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
+    const before = Spectate.watchable(x.room);
+    x.room.deckDefs[1] = x.room.deckDefs[1].concat([{ id: 'atria', count: 1 }]);
+    const closed = Spectate.watchable(x.room), list = Spectate.liveList(new Map([[x.room.roomId, x.room]])).count, add = x.room.addWatcher(sock());
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: true } });
+    const opened = Spectate.watchable(x.room);
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
+    ok(before === true && closed === false && list === 0 && add === false && opened === true, 'S34) 公開前のカードが入ったデッキの対戦は一覧に出ず、観戦もできない。公開されたら見られる');
+    stop(x); }
+  // 掲示板のカード添付: 配布済みアプリ向けの「描かれた一覧から公開前のカードを外す」処理
+  { const src = fs.readFileSync(path.join(ROOT, 'shared/cards.js'), 'utf8'); const removed = [];
+    const cell = id => ({ getAttribute: () => id, parentNode: { removeChild: () => removed.push(id) } });
+    const grid = { querySelectorAll: () => [cell('tomo'), cell('atria'), cell('steil'), cell('kaera')] };
+    const env = { module: undefined, window: undefined, document: undefined, isHiddenNewCard: id => id === 'atria' || id === 'steil' };
+    const fn = new Function('env', 'with (env) {' + src + '; return hideUnreleasedInBoardPicker; }')(env);
+    const n = fn({ getElementById: id => (id === 'boardCardGrid' ? grid : null) }), none = fn({ getElementById: () => null });
+    const bjs = fs.readFileSync(path.join(ROOT, 'client/board.js'), 'utf8'), sjs = fs.readFileSync(path.join(ROOT, 'server/board.js'), 'utf8');
+    ok(n === 2 && removed.join() === 'atria,steil' && none === 0 && bjs.indexOf('isHiddenNewCard(c.id)') >= 0 && sjs.indexOf("cardVisibleTo(CARD_BY_ID.get(cardId), me.id)") >= 0, 'S35) 掲示板のカード添付: 公開前のカードは一覧から外れ(新旧どちらの画面でも)、サーバーも添付を断る'); }
+
   { const x = pvp(); const w = sock(); x.room.addWatcher(w); x.room.leave(x.b, 1);
     const go = evs(w, 'gameOver')[0]; ok(go && go.winner === 0 && go.reason === 'disconnect' && go.spectator === true, 'S15) 片方が抜けて終わった時も、観戦者に結果が届く'); stop(x); }
 

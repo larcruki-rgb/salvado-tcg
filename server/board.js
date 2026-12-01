@@ -300,7 +300,7 @@ function mount(app, io, roomsAccessor, Auth, lobbyExtras, quickWaitingAccessor) 
       let avatar = parseInt(req.body.avatar) || 1; if (avatar < 1 || avatar > 4) avatar = 1;
       // カード添付(任意): ゲーム内のカードIDだけ。画像投稿は無いので審査不要
       let cardId = null;
-      if (req.body.cardId) { cardId = String(req.body.cardId).slice(0, 64); if (!CARD_BY_ID.has(cardId)) { release(); return res.status(400).json({ error: '添付できないカードです' }); } }
+      if (req.body.cardId) { cardId = String(req.body.cardId).slice(0, 64); if (!CARD_BY_ID.has(cardId) || !require('./release').cardVisibleTo(CARD_BY_ID.get(cardId), me.id)) { release(); return res.status(400).json({ error: '添付できないカードです' }); } } // 公開前のカードは添付できない(投稿からカード名・絵・説明が見えてしまう)
       let r;
       try { r = await q(`INSERT INTO board_posts (topic, user_id, name, avatar, body, room_id, card_id, parent_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`, [topic, me.id, name, avatar, body, roomId, cardId, parentId]); }
       catch (e) { release(); throw e; }

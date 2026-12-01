@@ -231,7 +231,8 @@
   }
 
   // ---- カード添付 ----
-  function cards(){ return (typeof CARD_DB !== 'undefined' && Array.isArray(CARD_DB)) ? CARD_DB.filter(function(c){ return c && c.id && c.name; }) : []; }
+  // 公開前のカード(公開スイッチが閉じているグループ・未公開の報酬カード)は一覧に出さない
+  function cards(){ return (typeof CARD_DB !== 'undefined' && Array.isArray(CARD_DB)) ? CARD_DB.filter(function(c){ return c && c.id && c.name && !(typeof isHiddenNewCard === 'function' && isHiddenNewCard(c.id)); }) : []; }
   function renderCardChip(){
     var chip = $('boardCardChip'); if (!chip) return;
     if (!pickedCard) { chip.innerHTML = ''; return; }

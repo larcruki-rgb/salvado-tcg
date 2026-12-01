@@ -11,7 +11,11 @@ const LIST_MAX = 5;                              // ロビーの一覧に出す�
 
 // 見られる対戦か(対人戦で、進行中のものだけ)
 function watchable(room) {
-  return !!(room && room.state === 'playing' && room.game && !room.isAI && !room._aiSocket && !room.isTutorial && !room.questId && !room.puzzleId && !room.isTraining && !room.isBossRush);
+  if (!(room && room.state === 'playing' && room.game && !room.isAI && !room._aiSocket && !room.isTutorial && !room.questId && !room.puzzleId && !room.isTraining && !room.isBossRush)) return false;
+  // 公開前のカードが入ったデッキの対戦(先行テストの人どうし)は見せない。場に出た公開前のカードが、観戦者に見えてしまうため(Codex指摘)。公開されたら見られる
+  const DV = require('./deckValidation');
+  if (Array.isArray(room.deckDefs) && room.deckDefs.some(d => d && DV.hasUnreleasedCards(d))) return false;
+  return true;
 }
 // 観戦用の合言葉(部屋のIDとは別。部屋のIDを一覧に出さないため)
 function ensureId(room) { if (!room.watchId) room.watchId = crypto.randomBytes(8).toString('hex'); return room.watchId; }
