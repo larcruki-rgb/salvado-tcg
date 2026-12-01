@@ -34,12 +34,14 @@ let fails = 0; const ok = (cond, label) => { console.log((cond ? 'OK ' : 'NG ') 
     a2.disconnect(); b.disconnect(); await sleep(300); }
   // C) 対戦中の席に生きた接続がいる時、同じプレイヤーIDの別接続(2台目)が起動時rejoinしても横取りしない
   { const a = c(), b = c(); await Promise.all([once(a, 'connect', 3000), once(b, 'connect', 3000)]);
+    let aFirst = null; a.on('turnScreen', d => { if (aFirst === null) aFirst = d.isYourTurn; }); // 先行は抽選(2026-11-30)。a が後攻のこともある
     a.emit('quickMatch', { name: 'A', deck, playerId: 'p_kill5' }); await once(a, 'waiting', 2000);
     b.emit('quickMatch', { name: 'B', deck, playerId: 'p_kill6' }); await once(b, 'joined', 2000);
     let aUpd = 0; a.on('stateUpdate', () => aUpd++);
     const a2 = c(); await once(a2, 'connect', 3000); const pf = once(a2, 'rejoinFailed', 3000); let a2j = 0; a2.on('joined', () => a2j++); a2.emit('rejoin', { playerId: 'p_kill5' }); await pf;
+    if (aFirst === false) { b.emit('action', { type: 'startTurn' }); await sleep(400); b.emit('action', { type: 'endTurn' }); await sleep(1200); } // a が後攻なら、先に相手の番を終わらせる
     const before = aUpd; a.emit('action', { type: 'startTurn' }); await sleep(600);
-    ok(a2j === 0 && aUpd > before, 'C) 2台目の起動時rejoinは rejoinFailed、1台目は席を失わず操作が通る');
+    ok(a2j === 0 && aUpd > before, 'C) 2台目の起動時rejoinは rejoinFailed、1台目は席を失わず操作が通る(' + (aFirst ? '先行' : '後攻') + ')');
     a.disconnect(); a2.disconnect(); b.disconnect(); await sleep(300); }
   // D) 強制終了直後(古い接続がまだ切断検知されていない)に同じ端末で開き直す → 古い接続を置き換えて復帰、残り時間も届く
   { const a = c('dev_A'), b = c('dev_B'); await Promise.all([once(a, 'connect', 3000), once(b, 'connect', 3000)]);
