@@ -15,7 +15,10 @@ const TOPIC_LIST = [
 const TOPICS = Object.fromEntries(TOPIC_LIST.map(t => [t.key, t.label]));
 const { CARD_DB } = require('../shared/cards');
 const CARD_BY_ID = new Map(CARD_DB.map(c => [c.id, c]));
-function cardInfo(id) { const c = id && CARD_BY_ID.get(id); return c ? { id: c.id, name: c.name, art: c.art || null, artStyle: c.artStyle || '' } : null; }
+// 全員に公開されているカードか(公開スイッチが閉じているグループ・未公開の報酬カードは false。先行テストの人にだけ見えるカードも false)
+function cardIsPublic(c) { return !!c && require('./release').cardVisibleTo(c, null); }
+// 投稿に付けたカードの情報。公開前のカードは、誰が見ても出さない(添付した後に非公開へ戻した時・先行テストの人が付けた時のため)
+function cardInfo(id) { const c = id && CARD_BY_ID.get(id); return (c && cardIsPublic(c)) ? { id: c.id, name: c.name, art: c.art || null, artStyle: c.artStyle || '' } : null; }
 const NOTICE_TOPIC = 'notice';
 const BODY_MAX = 200;
 const POST_INTERVAL_MS = 30 * 1000;   // 1人30秒に1回
@@ -300,7 +303,7 @@ function mount(app, io, roomsAccessor, Auth, lobbyExtras, quickWaitingAccessor) 
       let avatar = parseInt(req.body.avatar) || 1; if (avatar < 1 || avatar > 4) avatar = 1;
       // カード添付(任意): ゲーム内のカードIDだけ。画像投稿は無いので審査不要
       let cardId = null;
-      if (req.body.cardId) { cardId = String(req.body.cardId).slice(0, 64); if (!CARD_BY_ID.has(cardId) || !require('./release').cardVisibleTo(CARD_BY_ID.get(cardId), me.id)) { release(); return res.status(400).json({ error: '添付できないカードです' }); } } // 公開前のカードは添付できない(投稿からカード名・絵・説明が見えてしまう)
+      if (req.body.cardId) { cardId = String(req.body.cardId).slice(0, 64); if (!CARD_BY_ID.has(cardId) || !cardIsPublic(CARD_BY_ID.get(cardId))) { release(); return res.status(400).json({ error: '添付できないカードです' }); } } // 全員に公開されるまでは添付できない(投稿からカード名・絵・説明が見えてしまう。先行テストの人も不可)
       let r;
       try { r = await q(`INSERT INTO board_posts (topic, user_id, name, avatar, body, room_id, card_id, parent_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`, [topic, me.id, name, avatar, body, roomId, cardId, parentId]); }
       catch (e) { release(); throw e; }

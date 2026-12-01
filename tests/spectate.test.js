@@ -117,7 +117,13 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     const fn = new Function('env', 'with (env) {' + src + '; return hideUnreleasedInBoardPicker; }')(env);
     const n = fn({ getElementById: id => (id === 'boardCardGrid' ? grid : null) }), none = fn({ getElementById: () => null });
     const bjs = fs.readFileSync(path.join(ROOT, 'client/board.js'), 'utf8'), sjs = fs.readFileSync(path.join(ROOT, 'server/board.js'), 'utf8');
-    ok(n === 2 && removed.join() === 'atria,steil' && none === 0 && bjs.indexOf('isHiddenNewCard(c.id)') >= 0 && sjs.indexOf("cardVisibleTo(CARD_BY_ID.get(cardId), me.id)") >= 0, 'S35) 掲示板のカード添付: 公開前のカードは一覧から外れ(新旧どちらの画面でも)、サーバーも添付を断る'); }
+    ok(n === 2 && removed.join() === 'atria,steil' && none === 0 && bjs.indexOf('isHiddenNewCard(c.id)') >= 0 && sjs.indexOf("!cardIsPublic(CARD_BY_ID.get(cardId))") >= 0 && sjs.indexOf("(c && cardIsPublic(c)) ?") >= 0, 'S35) 掲示板のカード添付: 公開前のカードは一覧から外れ(新旧どちらの画面でも)、サーバーも添付を断り、付いている投稿でも出さない');
+    const Release = require(path.join(ROOT, 'server/release.js')); const { CARD_DB } = require(path.join(ROOT, 'shared/cards.js')); const at = CARD_DB.find(c => c.id === 'atria'), tomo = CARD_DB.find(c => c.id === 'tomo');
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false }, preview: ['u_tester'] });
+    const closed = [Release.cardVisibleTo(at, null), Release.cardVisibleTo(at, 'u_tester'), Release.cardVisibleTo(tomo, null)];
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: true } }); const open = Release.cardVisibleTo(at, null);
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
+    ok(closed[0] === false && closed[2] === true && open === true, 'S36) 「全員に公開されているか」の判定: 閉じている間は不可(先行テストの人に見えていても=' + closed[1] + ')・ふつうのカードは可・開けたら可'); }
 
   { const x = pvp(); const w = sock(); x.room.addWatcher(w); x.room.leave(x.b, 1);
     const go = evs(w, 'gameOver')[0]; ok(go && go.winner === 0 && go.reason === 'disconnect' && go.spectator === true, 'S15) 片方が抜けて終わった時も、観戦者に結果が届く'); stop(x); }
