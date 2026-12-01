@@ -1304,7 +1304,11 @@ app.post('/api/app/meetups', async (req, res) => {
     .catch(e => { console.error('[spectate] 手札スイッチの読み込み失敗(閉じたまま、5秒後に読み直す):', e.message); const t = setTimeout(loadWatchHands, 5000); if (t.unref) t.unref(); });
 })();
 app.get('/api/app/lobby-flags', async (req, res) => { res.set('Cache-Control', 'no-store'); try { res.json(await Lobby.getFlags()); } catch (e) { res.status(500).json({ error: e.message }); } });
-app.post('/api/app/lobby-flags', async (req, res) => {
+// 設定の変更は1つずつ順番に行う(読む→変える→保存→メモリへ、が2つ重なると、先に読んだ方が古い値で上書きする。
+// 例: 別の項目を変える要求が「手札=見せる」を読んだ後に、手札を閉じる要求が保存され、その後で前の要求が保存すると、また開いてしまう。Codex指摘)
+let _lobbyFlagsQueue = Promise.resolve();
+app.post('/api/app/lobby-flags', (req, res) => { _lobbyFlagsQueue = _lobbyFlagsQueue.then(() => updateLobbyFlags(req, res)).catch(e => { console.error('[lobby-flags] ' + e.message); }); });
+async function updateLobbyFlags(req, res) {
   const token = process.env.BOARD_ADMIN_TOKEN || '';
   if (!token || req.get('x-admin-token') !== token) return res.status(403).json({ error: 'forbidden' });
   try {
@@ -1322,7 +1326,7 @@ app.post('/api/app/lobby-flags', async (req, res) => {
     Spectate.setHandsOn(next.watchHands); // 検証と保存が済んでから、メモリの値を変える(はじかれた要求・保存の失敗で手札が開かないように)
     res.json({ ok: true, flags: next });
   } catch (e) { res.status(500).json({ error: e.message }); }
-});
+}
 
 // 使用権を解除済みのカード(デッキ編集の表示用)。all=true はデバッグ用の全解除(UNLOCK_ALL_CARDS=1)
 app.get('/api/user/:id/unlocks', Auth.requireOwner, async (req, res) => {

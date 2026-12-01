@@ -91,6 +91,8 @@ Spectate.initHandsOn(true); // サーバーは起動時に設定を読んで入�
       ok(threw && soft.watchHands === true && v.watchHands === false && v0 === undefined && js.indexOf("Settings.getStrict('lobby_flags').then(f => Spectate.initHandsOn(!(f && f.watchHands === false)))") > 0 && js.indexOf('Lobby.getFlags().then(f => Spectate.initHandsOn') < 0,
         'D28) 起動時にDBを読めなかったら、手札のスイッチは閉じたまま読み直す(既定値の「見せる」で開かない)');
       const h = js.slice(js.indexOf("app.post('/api/app/lobby-flags'"), js.indexOf("await Settings.set('lobby_flags', next)"));
+      ok(/let _lobbyFlagsQueue = Promise\.resolve\(\);\napp\.post\('\/api\/app\/lobby-flags', \(req, res\) => \{ _lobbyFlagsQueue = _lobbyFlagsQueue\.then\(\(\) => updateLobbyFlags\(req, res\)\)/.test(js) && (js.match(/updateLobbyFlags\(/g) || []).length === 2,
+        'D30) 管理用の設定変更は1つずつ順番に行う(2つ重なっても、先に読んだ古い値で上書きしない)');
       ok(h.indexOf("const stored = await Settings.getStrict('lobby_flags'); const cur = Object.assign({}, Lobby.DEFAULT_FLAGS, stored || {});") > 0 && h.indexOf('Lobby.getFlags()') < 0,
         'D29) 管理用の設定変更は、元の設定を読めなかったら何も保存しない(ほかの項目を変えただけで、閉じた手札のスイッチが既定値に戻らない)'); }
     stop(x); }
