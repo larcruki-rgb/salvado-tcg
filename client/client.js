@@ -43,7 +43,7 @@ function getDeviceKey() {
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
 var CLIENT_V = 168;
-const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE });
+const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE, specName: (function() { try { return localStorage.getItem('salvado_spec_name') === '1'; } catch (e) { return false; } })() }); // specName: 観戦している人に自分の名前を出すか(client/spectate.js)
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
 let mySeat = -1;
@@ -57,6 +57,7 @@ function _assignNyanko() {
 }
 
 socket.on('connect', function() {
+  if (window._isSpectator) { if (window.Spectate) Spectate.reconnect(); return; } // 観戦中に切れた: 席は無いので rejoin はせず、同じ対戦を見直す
   if (mySeat >= 0) {
     console.log('[CLIENT] reconnect → rejoin');
     socket.emit('rejoin', { playerId: getPlayerId() });
@@ -731,8 +732,8 @@ var _qmRetryTimer = null, _qmCallRid = null, _qmSendAt = 0;
 function _qmRetryStop() { if (_qmRetryTimer) { clearTimeout(_qmRetryTimer); _qmRetryTimer = null; } }
 function _qmRetryCancel() { _qmRetryStop(); _qmCallRid = null; _qmSendAt = 0; } // サーバーから「別の待機・対戦に入った」と返ってきた時
 // 別の対戦や部屋を始める操作をした時点で、自動の探し直しの予約を取り消す(返事を待ってからでは、作った部屋を自動の分が閉じてしまう)
-(function() { var _emit = socket.emit, START = { createRoom: 1, joinRoom: 1, aiMatch: 1, questMatch: 1, puzzleMatch: 1, trainingMatch: 1, endlessBoss: 1, bossRush: 1, tutorialMatch: 1, rejoin: 1 };
-  socket.emit = function(ev) { if (START[ev]) { _qmRetryStop(); _qmSendAt = Date.now(); } return _emit.apply(socket, arguments); }; })();
+(function() { var _emit = socket.emit, START = { createRoom: 1, joinRoom: 1, aiMatch: 1, questMatch: 1, puzzleMatch: 1, trainingMatch: 1, spectate: 1, endlessBoss: 1, bossRush: 1, tutorialMatch: 1, rejoin: 1 };
+  socket.emit = function(ev) { if (window._isSpectator && ev === 'action') return socket; /* 観戦中は操作を送らない */ if (START[ev]) { _qmRetryStop(); _qmSendAt = Date.now(); } return _emit.apply(socket, arguments); }; })();
 function quickMatch(auto) {
   _qmRetryStop();
   if (!auto) _qmSendAt = Date.now();
@@ -1001,6 +1002,12 @@ function applyPlayerNames() {
   var opp = document.querySelector('#gameScreen .top-bar .life-opp .life-label');
   var me = document.querySelector('#gameScreen .top-bar .life-box:not(.life-opp) .life-label');
   // 名前未設定(「ゲスト」やサーバー既定の P1/P2)は名前として出さず「相手/自分」のまま(ゲスト同士で同じ表示になるのを防ぐ)
+  if (window._isSpectator) { // 観戦中: サーバーが決めた呼び名(名前を出していない人は「プレイヤーA／B」)をそのまま出す。席0が手前
+    var sn = [_playerNames[0] || 'プレイヤーA', _playerNames[1] || 'プレイヤーB'];
+    if (opp) { opp.textContent = sn[1]; opp.title = sn[1]; opp.onclick = null; }
+    if (me) { me.textContent = sn[0]; me.title = sn[0]; me.onclick = null; }
+    return;
+  }
   var isDefault = function(n){ return !n || /^(ゲスト|ゲスト\(ゲスト\)|P[12]|名無し)$/.test(n); };
   var on = (seat >= 0 && !isDefault(_playerNames[1 - seat]) && _playerNames[1 - seat]) || '相手';
   var mn = (seat >= 0 && !isDefault(_playerNames[seat]) && _playerNames[seat]) || '自分';
@@ -1008,7 +1015,8 @@ function applyPlayerNames() {
   if (opp) { opp.textContent = on; opp.title = on; opp.onclick = function(){ if (typeof showToast === 'function') showToast('相手: ' + on); }; }
   if (me) { me.textContent = mn; me.title = mn; me.onclick = function(){ if (typeof showToast === 'function') showToast('自分: ' + mn); }; }
 }
-socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr }) => {
+socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr, spectator: _sp }) => {
+  window._isSpectator = !!_sp; // 観戦中(見るだけ・手札は伏せる。client/spectate.js)
   _qmRetryCancel(); // 別の対戦が始まった: 自動の探し直しはやめる
   _setQuickMatchUI(false);
   _matchOver = false;
@@ -1018,6 +1026,7 @@ socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr }) => {
   _playerNames = Array.isArray(names) ? names.slice(0, 2) : [null, null];
   _waitSeat = -1;
   applyPlayerNames();
+  if (_sp) { document.getElementById('lobbyStatus').textContent = '観戦中'; if (window.Spectate) Spectate.onJoined(); return; }
   document.getElementById('lobbyStatus').textContent = 'ルーム ' + roomId + ' に参加 (Seat ' + (seat + 1) + ')';
 });
 
@@ -1050,6 +1059,7 @@ socket.on('turnScreen', ({ currentPlayer, turn, isYourTurn }) => {
     document.body.appendChild(banner);
   }
   banner.innerHTML = '<img class="turn-banner-img" src="img/board_f/' + (isYourTurn ? 'turn_my.png' : 'turn_opp.png') + '" alt="' + (isYourTurn ? '自分のターン' : '相手のターン') + '"><div class="turn-banner-turn">Turn ' + turn + '</div>';
+  if (window._isSpectator && window.Spectate) banner.innerHTML = Spectate.turnBannerHTML(currentPlayer, turn); // 観戦中は「自分/相手」ではなく、番の人の名前で出す
   banner.classList.remove('turn-banner-fade');
   banner.style.display = '';
   setTimeout(() => { banner.classList.add('turn-banner-fade'); }, 1200);
@@ -1072,7 +1082,7 @@ socket.on('stateUpdate', (state) => {
   _checkTimerFreeze();
   if (window._waitingModal && !state.hasPendingPrompt) { closeModal(); window._waitingModal = false; }
   // 何かの表示がプロンプトのモーダルを消してしまった場合の自己回復（進行不能の保険）
-  if (state.hasPendingPrompt && !window._waitingModal && !document.getElementById('modal').classList.contains('active')) {
+  if (state.hasPendingPrompt && !window._isSpectator && !window._waitingModal && !document.getElementById('modal').classList.contains('active')) {
     if (!window._promptResendAt || Date.now() - window._promptResendAt > 2000) {
       window._promptResendAt = Date.now();
       setTimeout(function() {
@@ -1155,7 +1165,8 @@ socket.on('toast', ({ msg, type, cardId, isActivated, by }) => {
 
 // ==== チェーン宣言 ====
 socket.on('chainDeclare', ({ isMe, cardId }) => {
-  enqueueAnimations([{ type: 'chain', text: (isMe ? '' : '相手の') + 'チェーン宣言！', cardId: cardId || null }]);
+  var _who = (window._isSpectator && window.Spectate) ? Spectate.nameOf(isMe ? 0 : 1) + 'の' : (isMe ? '' : '相手の');
+  enqueueAnimations([{ type: 'chain', text: _who + 'チェーン宣言！', cardId: cardId || null }]);
   if (cardId) _chainCutinCardId = cardId;
 });
 var _chainCutinCardId = null;
@@ -1396,8 +1407,9 @@ var END_REASON_TEXT = {
   afk: ['相手が時間切れ（操作なし）が続いたため、あなたの勝ちです', '時間切れ（操作なし）が続いたため敗北しました'],
   prompt_timeout: ['相手が選択に応答しなかったため、あなたの勝ちです', '選択に応答しなかったため敗北しました'],
 };
-socket.on('gameOver', ({ youWin, endlessStage, reason }) => {
+socket.on('gameOver', ({ youWin, endlessStage, reason, winner }) => {
   _matchOver = true;
+  if (window._isSpectator && window.Spectate) { showModal(Spectate.resultHTML(winner, reason)); return; }
   if (window._isTraining) { showModal(Training.resultHTML(youWin, reason)); return; }
   if (isTutorial) { _tourClearSpot(); hideGuide(); } // チュートリアル中に降参した時、ツアーの枠や案内が結果画面に残らないように
   var img = youWin ? 'img/win.png' : 'img/lose.png';
@@ -1913,6 +1925,7 @@ function render() {
     });
     arcEl.innerHTML = arcBtns + arcCenter;
   }
+  if (window._isSpectator && window.Spectate) Spectate.afterRender(s); // 観戦中: 手札を裏向きに、操作ボタンを消す、名前を付ける
 }
 
 // ==== UI操作 ====

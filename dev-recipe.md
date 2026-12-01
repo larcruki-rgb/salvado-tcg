@@ -496,7 +496,7 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 
 ## v167 の新しい画面を出すスイッチ newUi167（2026-11-30、オーナー「ブラウザ版だけ先に出るのは避けて、アプリと同じタイミングで出す」）
 
-- **何を隠しているか**: 今回のアプリ更新（同梱は client v168。スイッチの名前は167のまま）で足した画面のうち、目に見える3つ。CPU対戦の「CPUのデッキ」ボタン、ボスラッシュのランキングの「旧」ボタン（この2つは index.html では `hidden`）、クエストモードの「🛠 トレーニング」ボタン（`showQuestSelect` が `_newUi167` の時だけ足す）。どれもサーバーのスイッチが開くと出る。
+- **何を隠しているか**: 今回のアプリ更新（同梱は client v168。スイッチの名前は167のまま）で足した画面のうち、目に見える3つ。CPU対戦の「CPUのデッキ」ボタン、ボスラッシュのランキングの「旧」ボタン（この2つは index.html では `hidden`）、クエストモードの「🛠 トレーニング」ボタン（`showQuestSelect` が `_newUi167` の時だけ足す）。どれもサーバーのスイッチが開くと出る。12/1 に観戦（ロビーの「いま対戦中」の枠 `#lobbyWatch`）も同じスイッチに入れた。観戦だけはサーバー側でも見ていて、閉じている間は一覧を返さず、`spectate` も断る。
 - **仕組み**: ロビーの表示設定（`lobby_flags`）の `newUi167`（既定 false）。`/board/lobby` の返事に `newUi167` が入り、lobby.js が `setNewUi167()`（client.js）を呼ぶ。閉じている間は `cpuDeckPayload()` が何も返さないので、CPUのデッキは今までどおり全部混ぜ。
 - **開け方**（オーナーの合図があった時だけ）: `POST /api/app/lobby-flags` に `{"newUi167": true}`（`x-admin-token`）。閉じる時は false。すぐ戻せる。ロビーを開いている人には、次の読み込み（数十秒おき・ロビーに戻った時）で反映される。
 - **開ける時期**: v168 を同梱したアプリが両ストアで公開された後。開けると、新しいアプリの人とブラウザ版の人に同時に出る。配布済みの古いアプリ（v165 同梱）はこの値を見ないので、何も変わらない。
@@ -514,3 +514,20 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - `room.isTraining` の部屋は、戦績に残さない・質問の時間制限なし・起動時の自動復帰の対象外(やり直しは再読込で始めるため)
 - 画面: `client/training.js`。下書き `salvado_training_draft`、保存枠 `salvado_training_slot0〜4`(端末ごと)。やり直し/組み直しは sessionStorage `salvadoTrainingAuto` を置いて再読込
 - テスト: `tests/training.test.js`
+
+## 観戦モード（2026-12-01、オーナー「今回のアプリ更新に入れる」）
+- **決まり（オーナー）**: 見るだけ。手札は両者とも伏せる。対戦している人の名前は明かさないのが基本で、本人が設定「観戦で自分の名前を出す」をオンにした時だけ出す（既定はオフ。大会に出る人にオンにしてもらう）。手前の裏向きの手札は、ふだんの手札と同じ大きさ・枠なし。
+- **対象**: 進行中の対人戦すべて（クイックマッチ・掲示板の募集・ルームIDの友だち対戦）。1人用（CPU戦・クエスト・ボスラッシュ・パズル・チュートリアル・トレーニング）は対象外。`Spectate.watchable(room)`。
+- **入口**: ロビーの対戦パネルの「いま対戦中」（`/board/lobby` の `live` = `{ count, list:[{ id, a, b, turn, watchers }] }`、新しい順に5件）。`id` は観戦用の合言葉（`room.watchId`）で、部屋のIDは出さない。
+- **サーバー**: `server/spectate.js`（対象の判定・名前・一覧）、`GameRoom` の `addWatcher / removeWatcher / _toWatchers / _logNamed / watchNames / pushWatchNames`、`GameState.getStateForSpectator()`、`server/index.js` の `spectate / stopSpectate / specPref`。
+  - 観戦者は席を持たない（`socket.roomId` も `seat` も付けない。`socket.watchRoom` だけ）。`handleAction` は席が 0/1 でない接続を無視する。
+  - 観戦者に送る盤面は「席0から見た盤面」から手札の中身を抜いたもの（`me.hand=[]`・`me.handCount`・`isMyTurn=false`・`spectator=true`）。席0が手前。
+  - 送るもの: stateUpdate / log / toast / turnScreen / resolveResults / chainDeclare / summonVoice / lifeChange / turnTimer / gameOver。**送らないもの: prompt（質問）と peekHand（手札を見る）**。新しい知らせを足す時は、観戦者に見せてよいかを必ず考える。
+  - 名前入りのログは `_logNamed(seat, text)` で出す（対戦者には本当の名前、観戦者には呼び名）。`this.names[...]` を直接ログに入れない。
+  - 結果確認（ackResolve）は対戦している2人の分だけを待つ。観戦者の操作は何も通らない。
+  - 対戦中の人は観戦を始められない（始めると今の対戦を捨てることになるため）。観戦中に別の対戦を始める・切断すると、`detachSocketFromRooms` で観戦から外れる。1つの対戦を同時に見られるのは30人まで。
+- **名前を出す設定**: 端末ごと（localStorage `salvado_spec_name`）。接続時の auth `specName` と、変えた時の `specPref` で届く。席に着いた時に `room.showName[seat]` に写す。ゲスト等の既定の名前は、出す設定でも呼び名のまま。配布済みの古いアプリは送らない＝出さない。
+- **画面**: `client/spectate.js`（一覧・設定・観戦中の表示）。`client.js` 側は `window._isSpectator` を見て、操作を送らない（`socket.emit` の入口で `action` を捨てる）・名前の出し方・番の表示・結果画面を切り替える。`render()` の最後に `Spectate.afterRender` が手札を裏向きにして操作ボタンを消す。手札1枚の大きさは、本物のカードを1枚試しに描いて測る。裏面の絵は `img/board_f/hand_back.png`（65×96 と小さいので引き伸ばしている。大きい絵に差し替えるとくっきりする）。
+- **スイッチ**: `newUi167`（上の節）。閉じている間は、一覧を返さず、`spectate` も断る。
+- **テスト**: `tests/spectate.test.js`（S1〜S24）、通し `tests/spectate.e2e.js`（14項目。`BOARD_ADMIN_TOKEN=testadmin` でサーバーを立てる）。
+- **まだ無いもの**: 対戦している本人に「見られている人数」を出す表示、観戦を断る設定、リプレイ。

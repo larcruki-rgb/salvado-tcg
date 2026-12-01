@@ -1771,4 +1771,28 @@ body.has-banner #lobbyScreen.active{height:calc(100vh - var(--ad-reserve,0px));}
 .ham-training{display:none;}
 .hamburger-panel.training .ham-training{display:block;}
 .hamburger-panel.training .ham-normal{display:none;}
-.ham-training button{display:block;width:100%;margin-bottom:6px;border:2px solid #9fdde8;background:#e4f8fb;color:#12808a;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer;}
+.ham-training button,.ham-spectate button{display:block;width:100%;margin-bottom:6px;border:2px solid #9fdde8;background:#e4f8fb;color:#12808a;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer;}
+
+/* ===== 観戦(client/spectate.js) ===== */
+#lobbyScreen .lb-watch[hidden]{display:none;}
+#lobbyScreen .lb-watch-note{margin-left:auto;font-size:11px;font-weight:600;color:#9a8a72;}
+#lobbyScreen .lb-watch-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+#lobbyScreen .lb-watch-vs{font-size:13px;font-weight:800;color:#5a4a32;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#lobbyScreen .lb-watch-vs i{font-style:normal;color:#c9a36a;font-weight:700;margin:0 2px;}
+#lobbyScreen .lb-watch-sub{font-size:11px;color:#9a8666;}
+#lobbyScreen .lb-watch-go{flex:0 0 auto;margin:0;}
+#lobbyScreen .lb-watch-pref{display:flex;align-items:flex-start;gap:8px;margin-top:6px;padding-top:8px;border-top:1px dashed #ffd9a8;cursor:pointer;}
+#lobbyScreen .lb-watch-pref input{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto;accent-color:#2fb6cb;}
+#lobbyScreen .lb-watch-pref span{display:flex;flex-direction:column;gap:1px;min-width:0;}
+#lobbyScreen .lb-watch-pref b{font-size:13px;color:#5a4a32;}
+#lobbyScreen .lb-watch-pref small{font-size:11px;color:#9a8666;line-height:1.4;}
+#gameScreen.spectating #surrenderBtn{display:none !important;}
+#gameScreen.spectating .controls,#gameScreen.spectating .ctrl-bottom{visibility:hidden;}
+#specPill{position:fixed;z-index:102;left:14px;bottom:66px;background:rgba(38,34,60,.92);color:#fff;font-weight:800;font-size:13px;padding:6px 14px;border-radius:999px;border:2px solid #ffd76a;box-shadow:0 2px 8px rgba(0,0,0,.3);letter-spacing:.04em;pointer-events:none;white-space:nowrap;}
+#specPill span{font-weight:600;font-size:11px;color:#ffe9a8;margin-left:6px;}
+#specLeaveBtn{position:fixed;z-index:102;left:14px;bottom:14px;margin:0;min-width:0;background:#fff;color:#5a4a32;font-weight:800;font-size:14px;padding:10px 18px;border-radius:14px;border:3px solid #ffd76a;box-shadow:0 3px 0 #e2b84a;text-shadow:none;cursor:pointer;}
+/* 裏向きの手札: ふだんの手札と同じ大きさ(spectate.js が測って入れる)・枠なし */
+.mini-card.spec-back{box-sizing:border-box;border:none !important;padding:0 !important;min-height:0;background:url('img/board_f/hand_back.png') center/100% 100% no-repeat !important;box-shadow:0 2px 6px rgba(0,0,0,.28);cursor:default;}
+.ham-spectate{display:none;}
+.hamburger-panel.spectate .ham-spectate{display:block;}
+.hamburger-panel.spectate .ham-normal{display:none;}

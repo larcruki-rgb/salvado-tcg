@@ -11,6 +11,7 @@ const db = require('./db');
 const Auth = require('./auth');
 const DeckValidation = require('./deckValidation');
 const Training = require('./training');
+const Spectate = require('./spectate');
 const Unlocks = require('./unlocks');
 const AppGate = require('./appGate');
 const Release = require('./release');
@@ -62,6 +63,8 @@ function generateRoomId() {
 
 // 端末識別子(クライアントが接続時に auth.deviceKey で送る)。rejoin の「同じ端末か」判定に使う。旧クライアントは無し(null)
 io.use((socket, next) => { let k = socket.handshake && socket.handshake.auth && socket.handshake.auth.deviceKey; socket.deviceKey = k ? String(k).slice(0, 64) : null; next(); });
+// 観戦している人に自分の名前を出してよいか(本人の設定。古いアプリは送らない＝出さない)
+io.use((socket, next) => { socket.specName = !!(socket.handshake && socket.handshake.auth && socket.handshake.auth.specName === true); next(); });
 io.use(Auth.socketMiddleware);
 io.use(AppGate.socketMiddleware); // アプリからの接続か・同梱の版はいくつか(強制更新の判定用)
 AppGate.load();
@@ -149,6 +152,7 @@ function inLivePvp(socket) {
 // opts.dropHold: この接続が出している募集(hold)も閉じる(クイックマッチ・別の部屋の作成/参加の時)。
 // 既定は「hold は残す」(1人用の対戦を始める・対戦を抜ける・接続が切れる時)
 function detachSocketFromRooms(socket, exceptRoomId, opts) {
+  if (socket.watchRoom) socket.watchRoom.removeWatcher(socket); // 観戦中だったら、観戦をやめる(別の対戦を始める・切断する時)
   const drop = !!(opts && opts.dropHold);
   if (drop) dropHoldsOf(socket, exceptRoomId, 'owner-moved', opts.pid);
   for (let [rid, room] of rooms) {
@@ -572,6 +576,30 @@ io.on('connection', (socket) => {
     room.joinAI(null);
   });
 
+  // 観戦: ロビーの「いま対戦中」から、進行中の対人戦を見る(手札は見えない・操作できない)。server/spectate.js
+  socket.on('spectate', async (data) => {
+    if (appBlocked(socket)) return;
+    const id = data && typeof data.id === 'string' ? data.id : '';
+    const _seq = beginStart(socket);
+    const flags = await Lobby.getFlags();
+    if (socket._startSeq !== _seq) return; // 待っている間に別の操作をした
+    if (!flags.newUi167) { socket.emit('spectateFailed', { msg: '観戦はまだ使えません' }); return; } // 画面を出すスイッチが開くまでは使えない
+    if (inLivePvp(socket)) { socket.emit('spectateFailed', { msg: '対戦中は観戦できません' }); return; } // 観戦に移ると今の対戦を捨てることになるので断る
+    const room = Spectate.findByWatchId(rooms, id);
+    if (!room || !Spectate.watchable(room)) { socket.emit('spectateFailed', { msg: 'この対戦はもう終わっています' }); return; }
+    if (room.spectators && room.spectators.size >= Spectate.MAX_WATCHERS && !room.spectators.has(socket)) { socket.emit('spectateFailed', { msg: 'この対戦は見ている人がいっぱいです' }); return; }
+    detachSocketFromRooms(socket); // 待機中の部屋・1人用の対戦・前の観戦から抜ける
+    socket.roomId = null; socket.seat = undefined;
+    if (!room.addWatcher(socket)) socket.emit('spectateFailed', { msg: 'この対戦はもう終わっています' });
+  });
+  socket.on('stopSpectate', () => { if (socket.watchRoom) socket.watchRoom.removeWatcher(socket); });
+  // 設定「観戦で自分の名前を出す」を変えた。対戦の途中なら、見ている人の表示もすぐ直す
+  socket.on('specPref', (data) => {
+    socket.specName = !!(data && data.showName === true);
+    const r = socket.roomId && rooms.get(socket.roomId);
+    if (r && r.showName && (socket.seat === 0 || socket.seat === 1) && r.sockets[socket.seat] === socket) { r.showName[socket.seat] = socket.specName; r.pushWatchNames(); }
+  });
+
   socket.on('puzzleMatch', (data) => {
     if (appBlocked(socket)) return;
     beginStart(socket);
@@ -842,6 +870,7 @@ io.on('connection', (socket) => {
       socket.seat = seat;
       socket.roomId = rid;
       room.sockets[seat] = socket; // 先に席を新しい接続に差し替える(古い接続の切断処理が「対戦離脱」と誤認しないように)
+      if (room.showName && room.showName[seat] !== (socket.specName === true)) { room.showName[seat] = socket.specName === true; room.pushWatchNames(); } // 観戦で名前を出す設定は、戻ってきた接続のものにする
       socket.join(rid);
       if (old && old !== socket) { old.roomId = null; old.seat = undefined; try { old.disconnect(true); } catch (e) {} } // 同じ端末の古い接続を切る
       socket.emit('joined', { roomId: rid, seat, names: room.names, rejoin: true, isBossRush: !!room.isBossRush, isEndless: !!room.isEndless, isTraining: !!room.isTraining });

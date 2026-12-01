@@ -21,6 +21,10 @@
         '<button type="button" onclick="Training.edit()">盤面を組み直す</button>' +
         '<button type="button" onclick="location.reload()">ロビーに戻る</button>' +
       '</div>' +
+      '<div class="ham-section ham-spectate">' +
+        '<h4>観戦</h4>' +
+        '<button type="button" onclick="Spectate.leave()">観戦をやめる</button>' +
+      '</div>' +
       '<div class="ham-section ham-normal">' +
         '<h4>メニュー</h4>' +
         '<button class="ham-surrender" type="button">降参する</button>' +
@@ -61,6 +65,7 @@
     btn.addEventListener('click', function(e){
       e.stopPropagation();
       panel.classList.toggle('training', !!window._isTraining); // トレーニング中は「降参する」の代わりにやり直し等を出す
+      panel.classList.toggle('spectate', !!window._isSpectator); // 観戦中は「降参する」の代わりに「観戦をやめる」
       var open = panel.classList.toggle('open');
       if(open){
         var r = btn.getBoundingClientRect();

@@ -348,6 +348,15 @@ class GameState extends EventEmitter {
     };
   }
 
+  // 観戦者向けの盤面: 席0から見た盤面のうち、手札の中身を抜いて枚数だけにする(両者の手札を伏せる)。操作はできないので isMyTurn は常に false
+  getStateForSpectator() {
+    const s = this.getStateForPlayer(0);
+    s.me = Object.assign({}, s.me, { hand: [], handCount: this.G.players[0].hand.length });
+    s.isMyTurn = false;
+    s.spectator = true;
+    return s;
+  }
+
   // ======== HP0掃除（蘇生チェック付き）========
   sweepDeadCreatures() {
     if (this._gameOver) return false;

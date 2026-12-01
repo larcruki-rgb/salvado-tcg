@@ -2,6 +2,7 @@ const GameState = require('./GameState');
 const AIPlayer = require('./AIPlayer');
 const TutorialPlayer = require('./TutorialPlayer');
 const DummyPlayer = require('./DummyPlayer');
+const Spectate = require('./spectate');
 const EventEmitter = require('events');
 const { recordMatch, recordEndless, ENDLESS_SEASON } = require('./Ranking');
 const db = require('./db');
@@ -131,6 +132,8 @@ class GameRoom {
     this.playerIds[seat] = playerId || null;
     if (!this.deviceKeys) this.deviceKeys = [null, null];
     this.deviceKeys[seat] = socket.deviceKey || null; // 起動時の自動復帰を同じ端末だけに許可するための鍵
+    if (!this.showName) this.showName = [false, false];
+    this.showName[seat] = socket.specName === true; // 観戦している人に名前を出してよいか(本人の設定。既定は出さない)
     socket.seat = seat;
     socket.roomId = this.roomId;
 
@@ -156,6 +159,44 @@ class GameRoom {
     return 1;
   }
 
+  // ==== 観戦(server/spectate.js) ====
+  _watchers() { return this.spectators && this.spectators.size ? this.spectators : null; }
+  // 観戦者全員に送る。data が関数なら、観戦者がいる時だけ呼んで作る
+  _toWatchers(ev, data) {
+    const w = this._watchers(); if (!w) return;
+    const d = typeof data === 'function' ? data() : data;
+    for (const s of w) { try { s.emit(ev, d); } catch (e) {} }
+  }
+  watchNames() { return Spectate.names(this); }
+  // 名前入りのログ: 対戦している2人には本当の名前、観戦者には見せてよい名前で送る
+  _logNamed(seat, text) {
+    const n = this.names[seat] || 'P' + (seat + 1);
+    for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', n + text);
+    this._toWatchers('log', () => this.watchNames()[seat] + text);
+  }
+  _watchInfo() { this._toWatchers('watchInfo', () => ({ count: this.spectators.size })); }
+  // 観戦を始める。今の盤面・残り時間をすぐ送る。返り値: true=入れた
+  addWatcher(socket) {
+    if (!Spectate.watchable(this)) return false;
+    if (!this.spectators) this.spectators = new Set();
+    if (!this.spectators.has(socket) && this.spectators.size >= Spectate.MAX_WATCHERS) return false;
+    this.spectators.add(socket);
+    socket.watchRoom = this;
+    const G = this.game.G;
+    socket.emit('joined', { roomId: null, seat: 0, names: this.watchNames(), spectator: true, turn: G.turn, currentPlayer: G.cp });
+    const t = this.getTurnTimerState(); if (t) socket.emit('turnTimer', t);
+    socket.emit('stateUpdate', this.game.getStateForSpectator());
+    this._watchInfo();
+    return true;
+  }
+  removeWatcher(socket) {
+    if (socket.watchRoom === this) socket.watchRoom = null;
+    if (!this.spectators || !this.spectators.delete(socket)) return;
+    this._watchInfo();
+  }
+  // 名前を出す設定が対戦の途中で変わった時、観戦者の表示を直す
+  pushWatchNames() { this._toWatchers('specNames', () => ({ names: this.watchNames() })); }
+
   leave(socket, seatArg) {
     let seat = seatArg !== undefined ? seatArg : socket.seat;
     if (seat === undefined || seat < 0) return;
@@ -174,6 +215,7 @@ class GameRoom {
       this.state = 'finished'; this.finishedAt = Date.now();
       let other = this.sockets[1 - seat];
       if (other) other.emit('opponentLeft');
+      this._toWatchers('gameOver', { winner: 1 - seat, loser: seat, youWin: false, reason: 'disconnect', spectator: true });
       if (!this.isAI && !this.isTutorial && !this.questId) {
         let winner = 1 - seat;
         let loserPid = this.playerIds && this.playerIds[seat];
@@ -200,6 +242,7 @@ class GameRoom {
     for (let i = 0; i < 2; i++) {
       if (this.sockets[i]) this.sockets[i].emit('turnTimer', { remaining: Math.ceil(TURN_TIMER_MS / 1000), total: Math.ceil(TURN_TIMER_MS / 1000) });
     }
+    this._toWatchers('turnTimer', { remaining: Math.ceil(TURN_TIMER_MS / 1000), total: Math.ceil(TURN_TIMER_MS / 1000) });
     this._turnTimer = setTimeout(() => this._onTurnTimeout(), this._turnTimerRemaining);
   }
 
@@ -228,11 +271,11 @@ class GameRoom {
       const t = pending.type;
       if (t === 'chain' || t === 'chain_attack') {
         console.log('[prompt-timeout] seat=' + player + ' ' + t + ' → 自動パス room=' + this.roomId);
-        for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', (this.names[player] || 'P' + (player + 1)) + ' は時間切れで割り込みしませんでした');
+        this._logNamed(player, ' は時間切れで割り込みしませんでした');
         this.handleAction(this.sockets[player] || { seat: player }, 'promptResponse', { data: { action: 'pass' } });
       } else if (t === 'block') {
         console.log('[prompt-timeout] seat=' + player + ' block → ブロック無し room=' + this.roomId);
-        for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', (this.names[player] || 'P' + (player + 1)) + ' は時間切れでブロックしませんでした');
+        this._logNamed(player, ' は時間切れでブロックしませんでした');
         this.handleAction(this.sockets[player] || { seat: player }, 'promptResponse', { data: { assignments: {} } });
       } else {
         // 答えないと進めない質問: 再送して、さらに待っても無回答なら放置扱い
@@ -243,7 +286,7 @@ class GameRoom {
           if (!this.game || this.game._gameOver || this.state !== 'playing') return;
           if (this.game.pendingPrompt[player] !== pending) return;
           console.log('[prompt-timeout] seat=' + player + ' ' + t + ' → 放置扱いで敗北 room=' + this.roomId);
-          for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', (this.names[player] || 'P' + (player + 1)) + ' は選択に応答しなかったため敗北');
+          this._logNamed(player, ' は選択に応答しなかったため敗北');
           this.game._terminate(player, 'prompt_timeout');
         }, Math.max(0, PROMPT_FORFEIT_MS - PROMPT_TIMEOUT_MS));
       }
@@ -324,15 +367,14 @@ class GameRoom {
     for (let i = 0; i < 2; i++) {
       if (this.sockets[i]) this.sockets[i].emit('turnTimer', { remaining: 0, total: 60 });
     }
+    this._toWatchers('turnTimer', { remaining: 0, total: 60 });
     if (idle && (this._acted[p] === 0 || this._timeoutStreak[p] >= 2)) {
       console.log('[TIMER] AFK forfeit p=' + p + ' acted=' + this._acted[p] + ' idleStreak=' + this._timeoutStreak[p]);
-      for (let i = 0; i < 2; i++) {
-        if (this.sockets[i]) this.sockets[i].emit('log', this.names[p] + ' は操作がないまま時間切れが続いたため敗北');
-      }
+      this._logNamed(p, ' は操作がないまま時間切れが続いたため敗北');
       gs._terminate(p, 'afk');
       return;
     }
-    if (idle) { for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', this.names[p] + ' は時間切れ(操作なし)。次も操作がなければ敗北'); }
+    if (idle) this._logNamed(p, ' は時間切れ(操作なし)。次も操作がなければ敗北');
     gs.endTurn(p);
   }
 
@@ -350,16 +392,19 @@ class GameRoom {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('stateUpdate', gs.getStateForPlayer(i));
       }
+      this._toWatchers('stateUpdate', () => gs.getStateForSpectator()); // 観戦者には手札を抜いた盤面
     });
     gs.on('log', (msg) => {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('log', msg);
       }
+      this._toWatchers('log', msg);
     });
     gs.on('toast', (data) => {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('toast', data);
       }
+      this._toWatchers('toast', data);
     });
     gs.on('prompt', ({ player, type, data }) => {
       if (this.sockets[player]) this.sockets[player].emit('prompt', { type, data });
@@ -370,6 +415,7 @@ class GameRoom {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('turnScreen', { currentPlayer: player, turn, isYourTurn: player === i });
       }
+      this._toWatchers('turnScreen', { currentPlayer: player, turn, isYourTurn: false });
       this._startTurnTimer(player);
     });
     gs.on('resolveResults', ({ results, thenAction }) => {
@@ -384,22 +430,27 @@ class GameRoom {
           this.sockets[i].emit('resolveResults', { results: r, thenAction });
         }
       }
+      // 観戦者は席0の向きで見る。確認(ackResolve)は対戦している2人の分だけを待つ
+      this._toWatchers('resolveResults', () => ({ results: results.map(x => (x.attackerPlayer !== undefined ? Object.assign({}, x, { isMyAttack: x.attackerPlayer === 0 }) : x)), thenAction }));
       this._pauseTurnTimer();
     });
     gs.on('chainDeclare', ({ player, cardId }) => {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('chainDeclare', { isMe: player === i, cardId: cardId || null });
       }
+      this._toWatchers('chainDeclare', { isMe: player === 0, cardId: cardId || null });
     });
     gs.on('summonVoice', ({ cardId }) => {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('summonVoice', { cardId });
       }
+      this._toWatchers('summonVoice', { cardId });
     });
     gs.on('lifeChange', (data) => {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('lifeChange', { ...data, isMe: data.player === i });
       }
+      this._toWatchers('lifeChange', () => ({ ...data, isMe: data.player === 0 }));
     });
     gs.on('peekHand', ({ player, cards }) => {
       if (this.sockets[player]) this.sockets[player].emit('peekHand', { player, cards });
@@ -471,6 +522,7 @@ class GameRoom {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('gameOver', { winner, loser, youWin: winner === i, reason: detail.reason });
       }
+      this._toWatchers('gameOver', { winner, loser, youWin: winner === 0, reason: detail.reason, spectator: true });
       if (this.questId && this.isAI && winner === 0) this._grantQuestReward();
       if (!this.isAI && !this.isTutorial && !this.questId) {
         for (let i = 0; i < 2; i++) {
@@ -489,6 +541,7 @@ class GameRoom {
 
   start() {
     this.state = 'playing';
+    this.startedAt = Date.now();
     this.game = new GameState(this.roomId);
     const gs = this.game;
     this._setupGameEvents(gs);
@@ -602,6 +655,7 @@ class GameRoom {
   handleAction(socket, action, data) {
     if (this.state !== 'playing' || !this.game) return;
     let seat = socket.seat;
+    if (seat !== 0 && seat !== 1) return; // 席の無い接続(観戦者など)の操作は通さない
     // 自動送信される startTurn/ackResolve/resendPrompt 以外は「本人の操作」として数える(放置判定用)。
     // 連続時間切れの回数は、自分でターンを終えた時だけリセットする(ターン中に何か操作しても時間切れは時間切れ)
     if ((seat === 0 || seat === 1) && action !== 'startTurn' && action !== 'ackResolve' && action !== 'resendPrompt') {
