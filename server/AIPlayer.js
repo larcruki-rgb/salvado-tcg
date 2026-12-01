@@ -1,7 +1,7 @@
 // サルベドTCG AI対戦システム（socket-route版）
 // AIはsocket.emit('action')で操作。人間と同じルートを通る。
 
-const REMOVE_PRIORITY = ['miiko','shinigami','tomo','ark','milia','izuna','reichen','sagi','asaki','azusa','katorina','jk_a'];
+const REMOVE_PRIORITY = ['miiko','atria','shinigami','tomo','ark','milia','izuna','reichen','sagi','asaki','steil','azusa','katorina','jk_a'];
 const DRAW_CARDS = ['hikaru','oyuchi','nari','ai_tsubame','salvado_cat','sakamachi','gomo','nanase','yashiro'];
 const INSTANT_IDS = ['douga_sakujo','kanwa_kyuudai','akapo','shueki_teishi','impression_seigen','douga_fukugen'];
 // 相手のこの効果が積まれたら、かわうそはまとめて消える(かわいそで道連れにする)
@@ -10,7 +10,7 @@ const KAWAUSO_WIPES = ['チャンネル削除', '99割間違いない', 'イン�
 const COUNTER_NAMES = ['マオリア','トモ','イズナ','寄生体','サルベド猫','まっきーに','坂街透','アサキ','アズサ','NARI','愛つばめ','収益停止','チャンネル削除','死神少女','ジュン','ミリア','青春詭弁','サルベド猫のやらかし','アーク','99割','レイチェン','サギ','ユリ','スマッシャー','企画ボツ','インプレッション制限','水素水でナンパする男'];
 // 死神少女の打ち消し(LPを払うので、対象を絞る)
 const COUNTER_NAMES_SHINIGAMI = ['寄生体','サルベド猫','まっきーに','坂街透','NARI','愛つばめ','収益停止','チャンネル削除','青春詭弁','サルベド猫のやらかし','99割','企画ボツ','インプレッション制限','動画復元','閑話休題'];
-const VALUABLE = ['miiko','shinigami','tomo','ark','milia','izuna','reichen','sagi','asaki','azusa'];
+const VALUABLE = ['miiko','atria','shinigami','tomo','ark','milia','izuna','reichen','sagi','asaki','steil','azusa'];
 const ZERATINE_KEEP = ['orion','captain_joe','black_vortex']; // ゼラチネが弱いキャラとして捕食しない(無限ボスラッシュで一緒に出る。2026-11-30)
 
 class AIPlayer {
@@ -128,6 +128,8 @@ class AIPlayer {
     }
     if (this.me().field.some(c => c.id === 'miiko') || this.me().field.some(c => c.enchantments && c.enchantments.some(e => e.id === 'parasite')))
       reserveMana = Math.max(reserveMana, 2);
+    // アトリアの蘇生(応援3)ぶんを残す。守る味方(トークン以外)がいる時だけ
+    if (myField.some(c => c.abilities.includes('regen_atria') && myField.some(f => f !== c && !f.isToken))) reserveMana = Math.max(reserveMana, 3);
     let usableMana = mana - reserveMana;
 
     // マナ置き
@@ -155,6 +157,10 @@ class AIPlayer {
       if (s >= 0 && myField.some(f => this.gs.hasSubtype(f, '勇者') && !(f.enchantments && f.enchantments.some(e => e.id === 'alminium')))) {
         this.send('playCard', { idx: s }); this.acting = false; return;
       } }
+
+    // 0.55: アトリアが場にいる時は、エンチャントを真っ先に主人公(ステイル優先)へ付ける。取り置きの応援も使う
+    { let e = this.atriaEnchantIdx(mana);
+      if (e >= 0) { this.send('playCard', { idx: e }); this.acting = false; return; } }
 
     // 0.6: オリオンは、聖剣が山札か手札にあるなら先に出す(登場時に聖剣を持ってくる → 次の判断で 0.5 が付ける)
     { let o = hand.findIndex(c => c.id === 'orion' && c.cost <= mana && this.canPlay(c));
@@ -252,6 +258,22 @@ class AIPlayer {
     } else {
       this.send('endTurn');
     }
+  }
+
+  // ====== アトリアと主人公: 主人公を強くして、傷を受け続けさせる ======
+  // 付ける相手。アトリアが場にいなければ null。アルミホイルは回復が効かなくなり、木の精はダメージを受けなくなるので、主人公には付けない
+  atriaHero() {
+    const f = this.me().field;
+    if (!f.some(c => c.abilities.includes('atria_joy'))) return null;
+    const h = f.filter(c => c.type === 'creature' && !c.isToken && c.hero && !(c.enchantments && c.enchantments.some(e => e.id === 'alminium')));
+    return h.find(c => c.id === 'steil') || h.sort((a, b) => this.getP(b) - this.getP(a))[0] || null;
+  }
+  atriaEnchantIdx(mana) {
+    const hero = this.atriaHero(); if (!hero) return -1;
+    const order = ['holy_sword', 'healthy_sleep', 'smasher', 'rena', 'parasite'];
+    const list = this.me().hand.map((c, i) => ({ c, i })).filter(x => order.includes(x.c.id) && x.c.cost <= mana && (x.c.id !== 'holy_sword' || this.gs.hasSubtype(hero, '勇者')));
+    list.sort((a, b) => order.indexOf(a.c.id) - order.indexOf(b.c.id));
+    return list.length ? list[0].i : -1;
   }
 
   // ====== 攻撃前の能力起動（ブロッカー除去・弱体化） ======
@@ -420,6 +442,10 @@ class AIPlayer {
       if (c.abilities.includes('activated_reichen_heal') && usableMana >= 1) {
         let hasDamaged = this.me().field.some(f => f.type === 'creature' && (f.damage || 0) > 0);
         if (hasDamaged) { this.send('activateAbility', { fi, aid: 'activated_reichen_heal' }); return true; }
+      }
+      // アトリア回復
+      if (c.abilities.includes('activated_atria_heal') && usableMana >= 1 && this.gs._atriaHealTargets(this.seat).length > 0) {
+        this.send('activateAbility', { fi, aid: 'activated_atria_heal' }); return true;
       }
       // サギ墓地回収
       if (c.abilities.includes('activated_sagi_recover') && !c.tapped && usableMana >= 4 && this.me().grave.length > 0) {
@@ -655,11 +681,13 @@ class AIPlayer {
     let myCreatures = this.me().field.filter(c => c.type === 'creature').length;
     let creaturesInHand = hand.filter(c => c.type === 'creature').length;
     let protectCreatures = (myCreatures === 0 && creaturesInHand <= 2);
-    const KEEP = { tomo:10, shinigami:9, ark:8, milia:8, izuna:7, jun:6, reichen:6, sagi:5, douga_sakujo:6, channel_sakujo:5, salvado_cat_yarakashi:5, zeratine:8, daisuke_dare:7, lead:5, orion:9, holy_sword:9 };
+    const KEEP = { tomo:10, shinigami:9, ark:8, milia:8, izuna:7, jun:6, reichen:6, sagi:5, douga_sakujo:6, channel_sakujo:5, salvado_cat_yarakashi:5, zeratine:8, daisuke_dare:7, lead:5, orion:9, holy_sword:9, atria:8, steil:6 };
     let candidates = hand.map((c, i) => ({ c, i }));
     if (protectCreatures) candidates = candidates.filter(x => x.c.type !== 'creature');
     // 勇者の聖剣は、付けられる勇者が場にいる間は応援に置かない(メインフェイズの 0.5 で真っ先に付ける)
     if (this.me().field.some(f => this.gs.hasSubtype(f, '勇者'))) candidates = candidates.filter(x => x.c.id !== 'holy_sword');
+    // アトリアと主人公が場にいる間は、主人公に付けるエンチャントとミーコを応援に置かない
+    if (this.atriaHero()) candidates = candidates.filter(x => !['holy_sword', 'healthy_sleep', 'smasher', 'rena', 'parasite', 'miiko'].includes(x.c.id));
     if (candidates.length === 0) return -1;
     candidates.sort((a, b) => {
       let ak = KEEP[a.c.id] || 0;
@@ -685,6 +713,7 @@ class AIPlayer {
       case 'regen_confirm': {
         // ブラックヴォルテックス号は船(HP300・魔物強化)を失うので、トークンを守るためには使わない
         if (data.source === 'black_vortex') { let d = this.me().field.find(f => f.uid === data.card.uid); this.respond({ accept: !!(d && !d.isToken) }); break; }
+        if (data.source === 'atria') { let d = this.me().field.find(f => f.uid === data.card.uid); this.respond({ accept: !!(d && !d.isToken) }); break; } // 応援3は重いので、トークンには使わない
         this.respond({ accept: true }); break;
       }
       case 'enchant_target':
@@ -781,6 +810,10 @@ class AIPlayer {
           let most = data.targets.reduce((a, b) => (b.damage || 0) > (a.damage || 0) ? b : a);
           this.respond({ targetIdx: most.idx });
         } break;
+      case 'atria_heal_target': {
+        let most = (data.targets || []).reduce((a, b) => (!a || (b.damage || 0) > (a.damage || 0)) ? b : a, null);
+        this.respond({ targetIdx: most ? most.idx : -1 }); break;
+      }
       case 'sagi_recover_pick':
         if (data.cards && data.cards.length > 0) {
           let best = data.cards.reduce((a, b) => a.cost >= b.cost ? a : b);
@@ -1019,6 +1052,14 @@ class AIPlayer {
 
   handleEnchantTarget(data) {
     if (!data.targets || data.targets.length === 0) { this.respond({ fieldIdx: -1 }); return; }
+    { const hero = this.atriaHero(), eid = data.card && data.card.id;
+      if (hero) {
+        const ht = data.targets.find(t => this.me().field[t.idx] === hero);
+        if (['alminium', 'ki_no_sei'].includes(eid)) { // 主人公には付けない(ほかに付けられる味方がいる時)
+          const rest = data.targets.filter(t => this.me().field[t.idx] !== hero);
+          if (rest.length) data = { ...data, targets: rest };
+        } else if (ht) { this.respond({ fieldIdx: ht.idx }); return; }
+      } }
     let best = data.targets[0];
     let bestP = 0;
     data.targets.forEach(t => {

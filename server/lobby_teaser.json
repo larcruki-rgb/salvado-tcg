@@ -20,5 +20,13 @@
       { "id": "menhera", "name": "メンヘラヒロイン", "img": "img/menhera.jpg", "pos": "center" },
       { "id": "yandere", "name": "ヤンデレヒロイン", "img": "img/yandere.jpg", "pos": "center" }
     ]
+  },
+  "ousatsu": {
+    "teaser": { "title": "新カード2枚 {when} 登場！", "sub": "次の新カードは「傷つくあなたが好き」の2人。勇者ステイルと、13魔王の鏖殺公アトリア。報酬クエストをクリアして手に入れよう" },
+    "live": { "title": "新カード2枚 登場！", "sub": "「勇者 ステイル」「鏖殺公 アトリア」が追加。報酬クエスト「傷つくあなたが好き」をクリアすると使える" },
+    "cards": [
+      { "id": "steil", "name": "勇者 ステイル", "img": "img/steil.jpg", "pos": "center" },
+      { "id": "atria", "name": "鏖殺公\nアトリア", "img": "img/atria.jpg", "pos": "center" }
+    ]
   }
 }

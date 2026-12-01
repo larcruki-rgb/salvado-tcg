@@ -133,6 +133,24 @@ const QUESTS = [
       deckAdd: ['holy_sword']
     },
     reward: { unlockCards: ['orion', 'holy_sword', 'captain_joe', 'black_vortex', 'menhera', 'yandere'] }
+  },
+  {
+    // ステイル・アトリアの入手クエスト(2026-12)。release: ousatsu のスイッチが開くまで見せない・始めさせない。
+    // 場はステイルとアトリアだけ(エンチャントなし)。手札に聖剣・ミーコ・レイチェン・健康的な生活を必ず持ち、CPUはエンチャントを真っ先にステイルへ付ける(2026-12-01 オーナー指定)。盤面の数字はサーバーだけで変えられるが、
+    // 名前・説明(カッコ内の数字を含む)・報酬の文はアプリ(client.js の QUESTS)に同梱
+    id: 'quest_11',
+    name: '傷つくあなたが好き',
+    description: '勇者ステイルが、アトリアの力で何度でも立ち上がる。傷つくほどにアトリアは強くなる！',
+    difficulty: 4,
+    release: 'ousatsu',
+    player: { life: 1000, mana: 4 },
+    cpu: {
+      life: 1000, mana: 4,
+      field: ['steil', 'atria'],
+      hand: ['holy_sword', 'miiko', 'reichen', 'healthy_sleep'],
+      handFill: 7
+    },
+    reward: { unlockCards: ['steil', 'atria'] }
   }
 ];
 

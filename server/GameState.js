@@ -236,6 +236,7 @@ class GameState extends EventEmitter {
     if (c.type !== 'creature') return abs;
     if (c.abilities.includes('create_token_jk') && !this._onceUsed(c, 'create_token_jk')) abs.push({ id: 'create_token_jk', label: 'トークン(【応援2】・あと' + this._useLeft(c, 'create_token_jk') + '回)' });
     if (c.abilities.includes('activated_reichen_heal')) abs.push({ id: 'activated_reichen_heal', label: '回復(【応援1】)' });
+    if (c.abilities.includes('activated_atria_heal') && this._atriaHealTargets(pidx).length > 0) abs.push({ id: 'activated_atria_heal', label: '回復(【応援1】)' });
     if (c.abilities.includes('activated_sagi_recover')) abs.push({ id: 'activated_sagi_recover', label: '墓地回収(【応援4】)' });
     if (c.abilities.includes('activated_dansou_buff')) abs.push({ id: 'activated_dansou_buff', label: '攻撃+200(【応援3】)' });
     if (c.abilities.includes('activated_lucia_dragon') && !this._onceUsed(c, 'activated_lucia_dragon')) abs.push({ id: 'activated_lucia_dragon', label: '竜化(【応援3】・1ターンに1度)' });
@@ -268,7 +269,7 @@ class GameState extends EventEmitter {
   }
 
   abilityManaCost(aid) {
-    const COSTS = { activated_izuna: 2, activated_maoria: 3, activated_maoria_flying: 4, activated_asaki: 0, activated_azusa: 2, create_token_jk: 2, activated_reichen_heal: 1, activated_reichen_dmg: 4, activated_sagi_counter: 3, activated_sagi_recover: 4, activated_dansou_buff: 3, activated_lucia_dragon: 3, activated_lucia_breath: 5, activated_kanaria_mana: 3, activated_lead_search: 3, activated_zeratine_split: 3, activated_joe_shark: 2, activated_joe_buff: 2, activated_holy_sword: 3 };
+    const COSTS = { activated_izuna: 2, activated_maoria: 3, activated_maoria_flying: 4, activated_asaki: 0, activated_azusa: 2, create_token_jk: 2, activated_reichen_heal: 1, activated_atria_heal: 1, activated_reichen_dmg: 4, activated_sagi_counter: 3, activated_sagi_recover: 4, activated_dansou_buff: 3, activated_lucia_dragon: 3, activated_lucia_breath: 5, activated_kanaria_mana: 3, activated_lead_search: 3, activated_zeratine_split: 3, activated_joe_shark: 2, activated_joe_buff: 2, activated_holy_sword: 3 };
     return COSTS[aid] || 0; // shinigami abilities cost 0 mana (life cost instead)
   }
 
@@ -396,6 +397,12 @@ class GameState extends EventEmitter {
             this.prompt(pi, 'regen_confirm', { card: { name: c.name, uid: c.uid }, source: 'miiko', cost: 2, manaLeft: this.avMana(pi) });
             return true;
           }
+          // アトリア蘇生（応援3）: 自分以外の味方。アトリア自身も倒れる時は使えない(ミーコと同じ)
+          let atria = this.G.players[pi].field.find(f => f.abilities.includes('regen_atria') && f !== c && !f._lethal && (f.damage || 0) < this.getT(f, pi));
+          if (atria && this.avMana(pi) >= 3 && !this.pendingPrompt[pi] && !rejected.includes('atria')) {
+            this.prompt(pi, 'regen_confirm', { card: { name: c.name, uid: c.uid }, source: 'atria', cost: 3, manaLeft: this.avMana(pi) });
+            return true;
+          }
           // レナ蘇生（応援3）
           if (c.enchantments && c.enchantments.some(e => e.id === 'rena') && this.avMana(pi) >= 3 && !this.pendingPrompt[pi] && !rejected.includes('rena')) {
             this.prompt(pi, 'regen_confirm', { card: { name: c.name, uid: c.uid }, source: 'rena', cost: 3, manaLeft: this.avMana(pi) });
@@ -506,6 +513,9 @@ class GameState extends EventEmitter {
             }
             if (eId === 'rena') {
               if (!c.abilities.includes('flying')) c.abilities.push('flying');
+            }
+            if (eId === 'holy_sword') { // 普通に付けた時(handleEnchantTarget)と同じ
+              ['haste', 'vigilance', 'activated_holy_sword'].forEach(a => { if (!c.abilities.includes(a)) c.abilities.push(a); });
             }
             if (eId === 'alminium') {
               if (!c.abilities.includes('untargetable')) c.abilities.push('untargetable');
@@ -1138,6 +1148,7 @@ class GameState extends EventEmitter {
     let def = this.opp();
     let combatResults = [];
     let totalDirectDamage = 0;
+    const heroHurt = [0, 0]; // 席ごとの「主人公が戦闘ダメージを受けた回数」(アトリア用)
     this.G.attackers.forEach(u => {
       let atk = this._attackerCard(u);
       if (!atk) return;
@@ -1147,6 +1158,8 @@ class GameState extends EventEmitter {
         let atkP = this.getP(atk, this.me()), blkP = this.getP(blk, def);
         if (!hasBlockImmune) blk.damage = (blk.damage || 0) + Math.max(0, atkP);
         atk.damage = (atk.damage || 0) + Math.max(0, blkP);
+        if (blkP > 0 && this.hasSubtype(atk, '主人公')) heroHurt[this.me()]++;
+        if (atkP > 0 && !hasBlockImmune && this.hasSubtype(blk, '主人公')) heroHurt[def]++;
         this.log(atk.name + '(' + atkP + ') vs ' + blk.name + '(' + blkP + ')');
         combatResults.push({ type: 'combat', attackerPlayer: this.me(), attacker: atk.name, attackerId: atk.id, attackerArt: cardArt(atk), attackerArtStyle: atk.artStyle, blocker: blk.name, blockerId: blk.id, blockerArt: cardArt(blk), blockerArtStyle: blk.artStyle, atkP, blkP });
       } else {
@@ -1156,6 +1169,15 @@ class GameState extends EventEmitter {
         combatResults.push({ type: 'combat_direct', attackerPlayer: this.me(), attacker: atk.name, attackerId: atk.id, attackerArt: cardArt(atk), attackerArtStyle: atk.artStyle, damage: dmg });
       }
     });
+    // アトリア: 自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)。この戦闘のダメージを全部計算した後に上げる(並び順で結果が変わらないように)
+    for (let pi = 0; pi < 2; pi++) {
+      if (!heroHurt[pi]) continue;
+      this.G.players[pi].field.filter(f => f.abilities.includes('atria_joy')).forEach(f => {
+        f.counters = f.counters || [];
+        for (let i = 0; i < heroHurt[pi]; i++) f.counters.push({ power: 100, toughness: 0, source: 'atria_joy' });
+        this.log(f.name + ':攻撃+' + heroHurt[pi] * 100);
+      });
+    }
     this._combatTotalDamage = totalDirectDamage;
     this._combatDefender = def;
     this.G.blockAssignments = {}; this._blocksDeclared = false;
@@ -1282,6 +1304,11 @@ class GameState extends EventEmitter {
     return this.G.players[o].field.map((t, idx) => ({ t, idx })).filter(x => x.t.type === 'creature' && this._isMaouKin(x.t) && !x.t.enchantments?.some(e => e.id === 'alminium')).map(x => ({ id: x.t.id, name: x.t.name, idx: x.idx, pi: o }));
   }
 
+  // アトリアの回復の対象: 傷ついた味方(自分も含む。アルミホイル付き・HPが尽きたものは除く)
+  _atriaHealTargets(p) {
+    return this.G.players[p].field.map((f, idx) => ({ f, idx })).filter(x => x.f.type === 'creature' && (x.f.damage || 0) > 0 && !this._isDying(x.f, p) && !x.f.enchantments?.some(e => e.id === 'alminium')).map(x => ({ id: x.f.id, name: x.f.name, idx: x.idx, uid: x.f.uid, damage: x.f.damage }));
+  }
+
   // ======== 能力起動 ========
   activateAbility(fi, aid, p) {
     if (p === undefined) p = this.me();
@@ -1363,6 +1390,14 @@ class GameState extends EventEmitter {
       let targets = this.G.players[p].field.map((f, i) => ({ f, i })).filter(x => x.f.type === 'creature' && x.f.damage > 0 && !x.f.enchantments?.some(e => e.id === 'alminium')).map(x => ({ name: x.f.name, idx: x.i }));
       if (targets.length === 0) { this.log('レイチェン:回復対象なし'); if (this.G.chainDepth > 0) this.returnToChain(p); else this.broadcastState(); return; }
       this.prompt(p, 'reichen_heal_target', { targets });
+      return;
+    }
+    // アトリアの回復。応援は対象を選んだ時に払う(atria_heal_target)。「やめる」なら何も払わない
+    if (aid === 'activated_atria_heal') {
+      let c = this.G.players[p].field[fi];
+      let targets = this._atriaHealTargets(p);
+      if (!c || this.avMana(p) < 1 || targets.length === 0) { this.returnToChain(p); return; }
+      this.prompt(p, 'atria_heal_target', { srcUid: c.uid, targets });
       return;
     }
     if (aid === 'activated_reichen_dmg') {
@@ -2543,7 +2578,7 @@ const PROMPT_HANDLERS = {
     }
     if (response.accept) {
       this.tapMana(pending.data.cost, playerIdx);
-      if (rc) { rc.damage = 0; rc._lethal = false; rc.tempBuff = { power: 0, toughness: 0 }; rc._regenRejected = null; this.log(pending.data.source + '蘇生:' + rc.name); if (pending.data.source === 'black_vortex') this.toast('ブラックヴォルテックス号 → ' + rc.name + ' 蘇生', 'effect', 'black_vortex'); else this.toast(pending.data.source + ' → ' + rc.name + ' 蘇生', 'effect'); }
+      if (rc) { rc.damage = 0; rc._lethal = false; rc.tempBuff = { power: 0, toughness: 0 }; rc._regenRejected = null; this.log(pending.data.source + '蘇生:' + rc.name); if (pending.data.source === 'black_vortex') this.toast('ブラックヴォルテックス号 → ' + rc.name + ' 蘇生', 'effect', 'black_vortex'); else if (pending.data.source === 'atria') this.toast('アトリア → ' + rc.name + ' 蘇生', 'effect', 'atria'); else this.toast(pending.data.source + ' → ' + rc.name + ' 蘇生', 'effect'); }
       else { console.log('[regen_confirm] FAILED: target not found on field'); }
     } else {
       if (rc) {
@@ -2889,6 +2924,26 @@ const PROMPT_HANDLERS = {
       }
     }
     this.returnToChain(playerIdx);
+  },
+
+  atria_heal_target(playerIdx, response, pending) {
+    const src = this.G.players[playerIdx].field.find(f => f.uid === pending.data.srcUid);
+    const pick = src && this.avMana(playerIdx) >= 1 ? this._atriaHealTargets(playerIdx).find(t => t.idx === response.targetIdx) : null;
+    if (!pick) { this.returnToChain(playerIdx); return; }
+    this.tapMana(1, playerIdx);
+    let self = this, p = playerIdx, tName = pick.name, tUid = pick.uid;
+    this.G.effectStack.push({
+      player: p, cardId: 'atria', abilityId: 'atria_heal', description: 'アトリア → ' + tName + ' 全回復', isActivated: true,
+      resolve() {
+        let t = self.G.players[p].field.find(f => f.uid === tUid);
+        if (t && self._isDying(t, p)) { self.log('アトリア:' + tName + 'はHPが尽きているので回復しない'); }
+        else if (t) { t.damage = 0; t._lethal = false; self.log('アトリア:' + tName + 'のダメージ回復'); self.toast('アトリア → ' + tName + ' 全回復', 'effect', 'atria'); }
+        else { self.log('アトリア:' + tName + '対象消滅'); }
+        return 'アトリア: ' + tName + ' 全回復';
+      }
+    });
+    let opp = playerIdx === 0 ? 1 : 0;
+    if (this.G.chainContext === 'attack' || this.G.chainContext === 'block') { this.offerChainAttack(opp); } else { this.offerChain('play', opp); }
   },
 
   reichen_dmg_target(playerIdx, response) {

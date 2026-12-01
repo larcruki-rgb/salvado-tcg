@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 168;
+var CLIENT_V = 169;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE, specName: (function() { try { return localStorage.getItem('salvado_spec_name') === '1'; } catch (e) { return false; } })() }); // specName: 観戦している人に自分の名前を出すか(client/spectate.js)
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -788,7 +788,8 @@ var QUESTS = [
   { id: 'quest_05', name: '最強の勇者パーティ', description: '勇者トモ・魔法使いイズナ・僧侶ミーコの最強パーティに挑め！（自LP2000/応援3 | 敵LP2000）', difficulty: 4 },
   { id: 'quest_08', name: '大食冠ゼラチネを撃破せよ', description: '分裂と捕食をくり返すゼラチネと、店主リードが待ち受ける。主人公は「ダイスケ」に変えられる！（自LP1000/応援6 | 敵LP1000）', difficulty: 3, reward: ['zeratine', 'lead', 'daisuke_dare'], rewardText: 'クリア報酬: 新カード3枚が使えるようになる（大食冠 ゼラチネ / 店主 リード / ダイスケ誰その男）' },
   { id: 'quest_09', name: 'かわうそ本当にかわいそ', description: 'かわうそ3体が待ち受ける。増え続けるかわうそが、すべてあなたへのダメージに変わる！（自LP1000/応援5 | 敵LP1000/応援8）', difficulty: 3, release: 'kawauso', reward: ['kawauso', 'kawauso_kawauso', 'kawauso_kawaiso'], rewardText: 'クリア報酬: 新カード3枚が使えるようになる（かわうそ / かわうそかわうそ / かわうそかわいそ）' },
-  { id: 'quest_10', name: '愛が重すぎる海賊船', description: 'サメ魔物を呼び続けるキャプテン・ジョーと、身代わりになるブラックヴォルテックス号が待ち受ける。メンヘラ・ヤンデレ・勇者オリオンも敵に回る！（自LP1000/応援7 | 敵LP1000/応援6）', difficulty: 4, release: 'maou13', reward: ['orion', 'holy_sword', 'captain_joe', 'black_vortex', 'menhera', 'yandere'], rewardText: 'クリア報酬: 新カード6枚が使えるようになる（自覚なき勇者 オリオン / 勇者の聖剣 / 冥海主 キャプテン・ジョー / ブラックヴォルテックス号 / メンヘラヒロイン / ヤンデレヒロイン）' }
+  { id: 'quest_10', name: '愛が重すぎる海賊船', description: 'サメ魔物を呼び続けるキャプテン・ジョーと、身代わりになるブラックヴォルテックス号が待ち受ける。メンヘラ・ヤンデレ・勇者オリオンも敵に回る！（自LP1000/応援7 | 敵LP1000/応援6）', difficulty: 4, release: 'maou13', reward: ['orion', 'holy_sword', 'captain_joe', 'black_vortex', 'menhera', 'yandere'], rewardText: 'クリア報酬: 新カード6枚が使えるようになる（自覚なき勇者 オリオン / 勇者の聖剣 / 冥海主 キャプテン・ジョー / ブラックヴォルテックス号 / メンヘラヒロイン / ヤンデレヒロイン）' },
+  { id: 'quest_11', name: '傷つくあなたが好き', description: '勇者ステイルが、アトリアの力で何度でも立ち上がる。傷つくほどにアトリアは強くなる！（自LP1000/応援4 | 敵LP1000/応援4）', difficulty: 4, release: 'ousatsu', reward: ['steil', 'atria'], rewardText: 'クリア報酬: 新カード2枚が使えるようになる（勇者 ステイル / 鏖殺公 アトリア）' }
 ];
 var PUZZLES = [
   { id: 'puzzle_01', name: 'はじめての詰め', description: 'このターンで相手のLPを0にせよ！' },
@@ -1651,6 +1652,8 @@ var CARD_FULL_TEXT = {
   'captain_joe': '<span class="cost-inline">【応援2】：</span>自分の場に攻撃100 HP100の『魔物』属性を持つ「サメ魔物」トークンを1体投稿する。<br><span class="cost-inline">【応援2】：</span>自分の場の『13魔王』・『魔王』・『魔物』属性を持つキャラの攻撃とHPをターン終了時まで<span class="keyword">+100</span>する。このカード自身には適用されない。<br>どちらもタップは不要。<br><br><span class="card-flavor">「今宵もあたし様のライブが…始まる！」</span>',
   'black_vortex': 'このカードは攻撃にもブロックにも参加できない。<br>このカードが場にいる限り、自分の『魔物』属性を持つキャラの攻撃とHPは<span class="keyword">+100</span>される。<br>自分の『13魔王』・『魔王』・『魔物』属性を持つキャラが破壊される時、このカードを生贄に捧げて(蘇生不可)、そのキャラを<span class="keyword">蘇生</span>できる。<br><br><span class="card-flavor">「たらら～♪」</span>',
   'menhera': '場(お互い)にいる『ヒロイン』属性を持つキャラ1体につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「私以外の女と話さないで」</span>',
+  'steil': '<span class="card-flavor">「僕は勇者ステイル！ お前を倒す者の名だ！」</span>',
+  'atria': '<span class="cost-inline">【応援1】：</span>味方の投稿キャラ1体の蓄積ダメージを0にする。<br>自分の場の他の投稿キャラが破壊される時、<span class="cost-inline">【応援3】</span>でそのキャラを<span class="keyword">蘇生</span>できる。<br>自分の場の『主人公』属性を持つキャラが戦闘ダメージを受けるたび、このカードの攻撃を永続的に<span class="keyword">+100</span>する。<br><br><span class="card-flavor">「素晴らしい。回復します」</span>',
   'yandere': '自分のゴミ箱にある『主人公』属性を持つカード1枚につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「あなたは私のことだけを見ていてくださいね」</span>',
   'token_shark': '「冥海主 キャプテン・ジョー」で出てくる『魔物』属性のトークン。デッキには入れられない。',
   'seitokaichou': '<span class="keyword">油断しない</span>（攻撃してもタップしない）<br>登場時、カードを1枚ドローする。<br><br><span class="card-flavor">「規律は守ってもらいます」</span>',
@@ -1977,6 +1980,7 @@ function showAbilitySelect() {
     if (c.abilities) {
       if (c.abilities.includes('create_token_jk') && mana >= 2 && !(c.onceUsed && c.onceUsed.indexOf('create_token_jk') >= 0)) abilities.push({ id: 'create_token_jk', label: 'トークン(【応援2】・あと' + ((c.useLeft && typeof c.useLeft.create_token_jk === 'number') ? c.useLeft.create_token_jk : 2) + '回)' });
       if (c.abilities.includes('activated_reichen_heal') && mana >= 1) abilities.push({ id: 'activated_reichen_heal', label: '回復(【応援1】)' });
+      if (c.abilities.includes('activated_atria_heal') && mana >= 1 && myState.me.field.some(function(f) { return f.type === 'creature' && (f.damage || 0) > 0; })) abilities.push({ id: 'activated_atria_heal', label: '回復(【応援1】)' });
       if (c.abilities.includes('activated_sagi_recover') && mana >= 4) abilities.push({ id: 'activated_sagi_recover', label: 'ゴミ箱回収(【応援4】)' });
       if (c.abilities.includes('activated_dansou_buff') && mana >= 3) abilities.push({ id: 'activated_dansou_buff', label: '攻撃+200(【応援3】)' });
       if (c.abilities.includes('activated_lucia_dragon') && mana >= 3 && !(c.onceUsed && c.onceUsed.indexOf('activated_lucia_dragon') >= 0)) abilities.push({ id: 'activated_lucia_dragon', label: '竜化(【応援3】・1ターンに1度)' });
@@ -2069,7 +2073,7 @@ function combatMarkFor(side, idx) {
   return { cls: 'cb-blocker', text: '⛨ ブロック中 → ' + hit.map(function(x) { return fieldLabel(atkField, x.idx); }).join('、') };
 }
 // 対象選択の候補に付ける文: 「名前 #n（ブロックされ中）」。場が分かる種類だけ(手札やゴミ箱から選ぶものには付けない)
-var PROMPT_FIELD_SIDE = { buff_target: 'me', akapo_target: 'me', enchant_target: 'me', reichen_heal_target: 'me', zeratine_eat_target: 'me', debuff_target: 'opp' };
+var PROMPT_FIELD_SIDE = { buff_target: 'me', akapo_target: 'me', enchant_target: 'me', reichen_heal_target: 'me', atria_heal_target: 'me', zeratine_eat_target: 'me', debuff_target: 'opp' };
 function annotateTargets(type, targets) {
   if (!myState || !targets) return false;
   targets.forEach(function(t) {
@@ -2199,7 +2203,7 @@ function handlePrompt(type, data) {
     }
 
     case 'regen_confirm': {
-      let h = '<h3>' + (data.source === 'black_vortex' ? 'ブラックヴォルテックス号' : data.source) + '蘇生: ' + data.card.name + '</h3>';
+      let h = '<h3>' + (data.source === 'black_vortex' ? 'ブラックヴォルテックス号' : data.source === 'atria' ? 'アトリア' : data.source) + '蘇生: ' + data.card.name + '</h3>';
       h += data.source === 'black_vortex' ? '<p>ブラックヴォルテックス号を生贄にして(蘇生不可)、蘇生しますか？</p>' : '<p>【応援' + data.cost + '】で蘇生しますか？ (いま使える応援: ' + data.manaLeft + ')</p>';
       h += '<button onclick="respondPrompt({accept:true})">蘇生する</button>';
       h += '<button onclick="respondPrompt({accept:false})">しない</button>';
@@ -2420,6 +2424,16 @@ function handlePrompt(type, data) {
         h += '<div class="modal-card" onclick="respondPrompt({targetIdx:' + t.idx + '})"><b>' + t.displayName + '</b></div>';
       });
       h += '</div>';
+      showModal(h, 'target-ally');
+      break;
+    }
+
+    case 'atria_heal_target': {
+      let h = '<h3>アトリア: 回復する味方を選択</h3><div class="modal-cards">';
+      data.targets.forEach(t => {
+        h += '<div class="modal-card" onclick="respondPrompt({targetIdx:' + t.idx + '})"><b>' + t.displayName + '</b><br>受けたダメージ ' + dv(t.damage) + '</div>';
+      });
+      h += '</div><button onclick="respondPrompt({targetIdx:-1})">やめる</button>';
       showModal(h, 'target-ally');
       break;
     }
@@ -2664,7 +2678,10 @@ var DECK_CARDS = [
   {id:'captain_joe',name:'冥海主 キャプテン・ジョー',cost:4,power:100,toughness:200,text:'【応援2】:サメ魔物(100/100)投稿/【応援2】:自分以外の自分の13魔王・魔王・魔物+100/+100(ターン終了まで)',max:2},
   {id:'black_vortex',name:'ブラックヴォルテックス号',cost:3,power:0,toughness:300,text:'攻撃・ブロック不可/自分の魔物+100/+100/自分の13魔王・魔王・魔物の破壊時、これを生贄にして蘇生',max:2},
   {id:'menhera',name:'メンヘラヒロイン',cost:2,power:100,toughness:100,text:'場のヒロイン1体につき攻撃+100',max:4},
-  {id:'yandere',name:'ヤンデレヒロイン',cost:2,power:100,toughness:100,text:'自分のゴミ箱の主人公1枚につき攻撃+100',max:4}
+  {id:'yandere',name:'ヤンデレヒロイン',cost:2,power:100,toughness:100,text:'自分のゴミ箱の主人公1枚につき攻撃+100',max:4},
+  // --- 傷つくあなたが好き(2026-12 公開グループ ousatsu) ---
+  {id:'steil',name:'勇者 ステイル',cost:4,power:400,toughness:400,text:'',max:2},
+  {id:'atria',name:'鏖殺公 アトリア',cost:5,power:400,toughness:200,text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',max:2}
 ];
 
 var THEME_DECKS = {
@@ -3057,6 +3074,8 @@ var CARD_DETAILS = {
   black_vortex: { name: 'ブラックヴォルテックス号', desc: 'コスト3 攻撃0 HP300\n攻撃・ブロック不可\n自分の魔物 +100/+100\n自分の13魔王・魔王・魔物の破壊時: これを生贄(蘇生不可)にして蘇生' },
   menhera: { name: 'メンヘラヒロイン', desc: 'コスト2 攻撃100 HP100\n場(お互い)のヒロイン1体につき攻撃+100' },
   yandere: { name: 'ヤンデレヒロイン', desc: 'コスト2 攻撃100 HP100\n自分のゴミ箱の主人公1枚につき攻撃+100' },
+  steil: { name: '勇者 ステイル', desc: 'コスト4 攻撃400 HP400' },
+  atria: { name: '鏖殺公 アトリア', desc: 'コスト5 攻撃400 HP200\n【応援1】: 味方1体のダメージ全回復\n他の味方の破壊時: 【応援3】で蘇生\n自分の主人公が戦闘ダメージを受けるたび 攻撃+100(永続)' },
   lucia: { name: 'ドラゴン娘 ルシア', desc: 'コスト4 攻撃200 HP200\n【応援3】(1ターンに1度): ターン終了時まで+300/+300, 飛行\n【応援5】+T: 自身以外の全キャラに200ダメージ\n「なあ、アルス。こいつ食べていい？」' },
   dansou: { name: '男装系ヒロイン', desc: 'コスト3 攻撃' + 100 + ' HP' + 300 + '\n【応援3】攻撃+200\n「まぁ僕は女だけどね？」' },
   gomo: { name: 'ごも', desc: 'コスト4\nデッキからヒロイン2枚サーチ' },

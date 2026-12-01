@@ -75,6 +75,9 @@ const CARD_DB=[
 {id:'black_vortex',release:'maou13',acquire:'quest',art:'img/black_vortex.jpg',name:'ブラックヴォルテックス号',type:'creature',subtype:['船'],cost:3,power:0,toughness:300,abilities:['cannot_attack','cannot_block','lord_monster','regen_black_vortex'],text:'攻撃・ブロック不可/自分の魔物+100/+100/自分の13魔王・魔王・魔物の破壊時、これを生贄(蘇生不可)にして蘇生',flavor:'たらら～♪',deckMax:2},
 {id:'menhera',release:'maou13',acquire:'quest',art:'img/menhera.jpg',name:'メンヘラヒロイン',type:'creature',subtype:['人間'],cost:2,power:100,toughness:100,abilities:['menhera_power'],text:'場のヒロイン1体につき攻撃+100',flavor:'私以外の女と話さないで',deckMax:4},
 {id:'yandere',release:'maou13',acquire:'quest',art:'img/yandere.jpg',name:'ヤンデレヒロイン',type:'creature',subtype:['人間'],cost:2,power:100,toughness:100,abilities:['yandere_power'],text:'自分のゴミ箱の主人公1枚につき攻撃+100',flavor:'あなたは私のことだけを見ていてくださいね',deckMax:4},
+// ---- 2026-12 「傷つくあなたが好き」の2枚(公開グループ ousatsu)。copies 無し。クエスト quest_11 の報酬。絵はまだ無い(art を足すこと) ----
+{id:'steil',release:'ousatsu',acquire:'quest',name:'勇者 ステイル',type:'creature',subtype:['人間','勇者','主人公'],cost:4,power:400,toughness:400,abilities:[],text:'',flavor:'僕は勇者ステイル！ お前を倒す者の名だ！',hero:true,deckMax:2},
+{id:'atria',release:'ousatsu',acquire:'quest',name:'鏖殺公 アトリア',type:'creature',subtype:['魔王','13魔王','ヒロイン'],cost:5,power:400,toughness:200,abilities:['activated_atria_heal','regen_atria','atria_joy'],text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',flavor:'素晴らしい。回復します',heroine:true,deckMax:2},
 {id:'lucia',art:'img/lucia.png',artStyle:'object-position:center 30%;',name:'ドラゴン娘 ルシア',type:'creature',subtype:['人間','ドラゴン','ヒロイン'],cost:4,power:200,toughness:200,abilities:['activated_lucia_dragon','activated_lucia_breath'],text:'【応援3】(1ターンに1度):+300/+300飛行/【応援5】+T:自身以外全体200ダメージ',flavor:'なあ、アルス。こいつ食べていい？',heroine:true,copies:2},
 ];
 
