@@ -164,6 +164,11 @@ class GameRoom {
   // 観戦者全員に送る。data が関数なら、観戦者がいる時だけ呼んで作る
   _toWatchers(ev, data) {
     const w = this._watchers(); if (!w) return;
+    // 見ている最中に公開スイッチを閉じ直した時: 公開前のカードが入った対戦は、その場で観戦を終わらせる(盤面を送り続けない。Codex指摘)
+    if (Spectate.hasUnreleased(this)) {
+      for (const s of w) { try { s.watchRoom = null; s.emit('spectateFailed', { msg: 'この対戦は観戦できなくなりました' }); } catch (e) {} }
+      this.spectators.clear(); return;
+    }
     const d = typeof data === 'function' ? data() : data;
     for (const s of w) { try { s.emit(ev, d); } catch (e) {} }
   }

@@ -8,6 +8,7 @@ class GameState extends EventEmitter {
     // 解決演出(resolveResults)を出したら確認待ち。両者(または安全網)のackで解除。待機外のackは無視する
     this.on('resolveResults', () => { this._awaitingAck = true; });
     this.roomId = roomId;
+    this._noChain = false; // 「メンバーシップ限定コンテンツ」で使ったカードの解決中は true(誰も割り込めない)
     this.G = {
       lastAction: '',
       players: [
@@ -30,6 +31,11 @@ class GameState extends EventEmitter {
   me() { return this.G.cp; }
   // 解決演出の確認待ち(ack)や解決キュー/戦闘キューの処理中。通常操作(投稿・攻撃・ターン終了・能力起動)はこの間受け付けない
   _busy() { return !!(this._awaitingAck || this._resolveQueue || this._combatQueue || this.pendingAfterResolve); }
+  // どの処理も進んでいない状態か(質問なし・積まれた効果なし・割り込みなし・対象選びなし・解決の確認待ちなし)
+  _isIdle() { return !this.pendingPrompt[0] && !this.pendingPrompt[1] && this.G.effectStack.length === 0 && this.G.chainDepth === 0 && !this.G.waitingAction && !this._busy(); }
+  // 「メンバーシップ限定コンテンツ」の印(_noChain)は、中で使ったカードが全部解決し終わったら外す。
+  // 外し忘れると、その後のカードや攻撃にも割り込めなくなるので、盤面を配る時と、新しい操作の入口の両方で確かめる
+  _clearNoChainIfIdle() { if (this._noChain && this._isIdle()) this._noChain = false; }
   // 解決待ち中に受けたターン終了を、解決が終わった時点で実行する
   _flushDeferredEndTurn() {
     const p = this._deferredEndTurn;
@@ -429,6 +435,7 @@ class GameState extends EventEmitter {
 
   broadcastState() {
     if (this._gameOver) return;
+    this._clearNoChainIfIdle();
     if (this.sweepDeadCreatures()) return;
     if (this._afterSweepAction) {
       let action = this._afterSweepAction;
@@ -726,6 +733,7 @@ class GameState extends EventEmitter {
 
   // ======== ターン開始 ========
   startTurn(playerIdx) {
+    this._clearNoChainIfIdle();
     if (playerIdx !== this.G.cp) return;
     if (this.G.phase !== 'start') return;
     this._deferredEndTurn = null;
@@ -762,6 +770,7 @@ class GameState extends EventEmitter {
 
   // ======== マナセット ========
   placeMana(playerIdx, idx) {
+    this._clearNoChainIfIdle();
     if (playerIdx !== this.me() || this.G.manaPlaced) return;
     if (this._busy()) return;
     if (this.G.chainDepth > 0 || this.G.effectStack.length > 0) return;
@@ -780,8 +789,10 @@ class GameState extends EventEmitter {
   }
 
   // ======== カードプレイ ========
-  playCard(playerIdx, idx) {
+  // _inner: 「メンバーシップ限定コンテンツ」の中から呼ぶ時だけ true(割り込めない印を付けたまま、ふつうにカードを使う処理に乗せる)
+  playCard(playerIdx, idx, _inner) {
     if (playerIdx === undefined) playerIdx = this.me();
+    if (!_inner) this._clearNoChainIfIdle();
     // 自分のターンでなければ出せない(割り込みはチェーンの応答経路 playSupport/activateAbility で処理される)。
     // これが無いと、ターン切替の直前に押した「プレイ」が切替後に届いた時にそのまま通り、相手のターン中にカードが出る(9/26 問い合わせで発覚)
     if (playerIdx !== this.me()) { this.log('自分のターンではありません'); return; }
@@ -791,6 +802,7 @@ class GameState extends EventEmitter {
     let c = this.G.players[playerIdx].hand[idx];
     if (!c) return;
     if (!this.canPlay(c, playerIdx)) { this.log('応援不足'); return; }
+    if (c.abilities.includes('membership')) { this.playMembership(c, playerIdx); return; } // スタックに積まず、すぐ「使うカードを選ぶ」へ(このカード自体も打ち消されない)
     if (c.type === 'creature' && !this.checkLeg(c, playerIdx)) { this.log('同名制限で出せない'); this.toast(c.name + ' は同名制限カードです', 'info', null, { only: playerIdx }); return; } // 手札に残るので、カード名は本人にだけ(ログにも入れない)
     // 動画復元など「ゴミ箱から出す」カード: 出せる投稿キャラがいない時は、カードも応援も使わずに知らせる
     // (以前は「動画復元 発動」とだけ出て、何も起きないままカードと応援5を失っていた)
@@ -839,6 +851,61 @@ class GameState extends EventEmitter {
     this.offerChain('play');
   }
 
+  // ======== メンバーシップ限定コンテンツ ========
+  // 「手札のカード1枚を、そのコストを払って使う。そのカードは打ち消されず、割り込まれない」。このカードの応援2は、選んだ時に一緒に払う。
+  // 選べないカードは一覧に出さない(選ばせてから弾くと、応援だけ払って何も起きない・止まる、の元になる):
+  //   応援が「2＋そのカードのコスト」に足りない(まっきーには、クリエイター2枚を捨てる払い方でもよい) / LPを払えない(99割=900・山岩ヤシロ=500) /
+  //   使っても空振りする(動画削除=打ち消す対象が無い・かわうそかわいそ=かわうそがいない・動画復元=出せるキャラがいない・付け先の無いエンチャント・対象のいない対象つきサポート) /
+  //   同名制限で出せないキャラ / このカード自身(2枚目も)
+  // 対象が要るサポートに、今、対象がいるか。いないまま使うと「対象なし」で何も起きずにカードと応援を失う(ふつうに使う時はそれでよいが、
+  // メンバーシップ限定コンテンツの一覧には出さない)。条件は SUPPORT_EFFECTS の各カードの「対象なし」の判定と同じにしてある。
+  // **対象が要るサポートを新しく作った時・対象の条件を変えた時は、ここも直す**(tests/membership.test.js の M22 が見ている)
+  _supportHasTarget(h, p) {
+    const o = p === 0 ? 1 : 0, F = this.G.players;
+    const free = f => f.type === 'creature' && !f.enchantments?.some(e => e.id === 'alminium'); // アルミホイル付きは対象にできない
+    switch (h.id) {
+      case 'kikaku_botsu': case 'salvado_cat_yarakashi': return F[0].field.some(free) || F[1].field.some(free); // どちらかの場のキャラ
+      case 'douga_henshuu': return F[o].field.some(free);                                                      // 相手の場のキャラ
+      case 'super_chat': case 'akapo': return F[p].field.some(free);                                           // 自分の場のキャラ
+      case 'seishun_kiben': case 'seishun': return this._legalHandHeroCandidates(p).length > 0;                // 手札の、今出せる主人公・ヒロイン
+      case 'salvado_cat': return F[p].deck.some(d => d.subtype && d.subtype.some(s => ['クリエイター', '管理者', 'ディレクター', 'ライター', 'イラストレーター', '声優'].includes(s))); // 山札のクリエイター
+      case 'daisuke_dare': return F[0].field.concat(F[1].field).some(f => f.type === 'creature' && this.hasSubtype(f, '主人公')); // 場の主人公
+      default: return true;
+    }
+  }
+  _membershipCandidates(p, self) {
+    const P = this.G.players[p], av = this.avMana(p), base = self ? self.cost : 2;
+    const CREATOR = ['クリエイター', '管理者', 'ディレクター', 'ライター', 'イラストレーター', '声優'];
+    const out = [];
+    P.hand.forEach((h, idx) => {
+      if (h === self || h.abilities.includes('membership')) return;
+      const byMana = av >= base + h.cost;
+      const byCreators = h.id === 'makkinii' && av >= base && P.hand.filter(x => x !== h && x.subtype && x.subtype.some(s => CREATOR.includes(s))).length >= 2;
+      if (!byMana && !byCreators) return;
+      if (h.id === '99wari' && P.life < 900) return;
+      if (h.id === 'yashiro' && P.life < 500) return;
+      if (h.type === 'creature' && !this.checkLeg(h, p)) return;
+      if (h.type === 'enchantment' && !P.field.some(f => f.type === 'creature' && !f.enchantments?.some(e => e.id === 'alminium') && (h.id !== 'holy_sword' || this.hasSubtype(f, '勇者')))) return;
+      if (h.type === 'support') {
+        if (h.abilities.includes('counterspell')) return; // スタックが空の時にしか使えないので、打ち消す対象が無い
+        if (h.abilities.includes('grave_play') && this._legalGraveCreatureCandidates(p).length === 0) return;
+        if (h.abilities.includes('sacrifice_kawauso') && this._kawausoOnField(p).length === 0) return;
+        if (!this._supportHasTarget(h, p)) return; // 対象が要るのに対象がいない(企画ボツ・動画編集・投げ銭・あかぽ・猫のやらかし・青春詭弁・サルベド猫・ダイスケ誰その男)
+      }
+      out.push({ idx, id: h.id, name: h.name, cost: h.cost, total: base + h.cost, type: h.type, alt: !byMana });
+    });
+    return out;
+  }
+  playMembership(c, p) {
+    const cands = this._membershipCandidates(p, c);
+    if (cands.length === 0) {
+      this.log('使えるカードなし(発動せず)'); // カードは手札に残るので、名前は本人にだけ(ログにも入れない)
+      this.toast(c.name + ': いま使えるカードがありません', 'info', null, { only: p });
+      this.broadcastState(); return;
+    }
+    this.prompt(p, 'membership_pick', { srcUid: c.uid, mana: this.avMana(p), targets: cands });
+  }
+
   // ======== サポート発動 ========
   playSupport(c, idx, p) {
     const self = this;
@@ -879,6 +946,7 @@ class GameState extends EventEmitter {
   _kawausoOnField(p) { return this.G.players[p].field.filter(f => f.type === 'creature' && (f.id === 'kawauso' || f.id === 'token_kawauso')); }
 
   _canChainRespond(o) {
+    if (this._noChain) return false; // メンバーシップ限定コンテンツで使ったカードには、誰も割り込めない(打ち消し・割り込みサポート・起動能力の全部)
     let hasSup = this.G.players[o].hand.some(c => c.type === 'support' && c.speed === 'instant'
       && (this.avMana(o) >= c.cost || (c.id === 'makkinii' && this.canPlay(c, o)))
       && !(c.abilities.includes('sacrifice_kawauso') && this._kawausoOnField(o).length === 0)
@@ -1050,6 +1118,7 @@ class GameState extends EventEmitter {
 
   // ======== 戦闘 ========
   startCombat(playerIdx) {
+    this._clearNoChainIfIdle();
     if (playerIdx !== this.me() || this.G.phase !== 'main') return;
     if (this._busy() || this.pendingPrompt[0] || this.pendingPrompt[1] || this.G.chainDepth > 0 || this.G.effectStack.length > 0) return;
     if (this.G.chainDepth > 0 || this.G.effectStack.length > 0) return;
@@ -1078,6 +1147,7 @@ class GameState extends EventEmitter {
   }
 
   confirmAttack(playerIdx) {
+    this._clearNoChainIfIdle();
     if (playerIdx !== this.me()) return;
     if (this.G.phase !== 'attack') return; // ブロック選択待ち中の再送で攻撃時強化が重複加算されるのを防ぐ
     if (this.G.chainDepth > 0 || this.G.effectStack.length > 0) return;
@@ -1312,6 +1382,7 @@ class GameState extends EventEmitter {
   // ======== 能力起動 ========
   activateAbility(fi, aid, p) {
     if (p === undefined) p = this.me();
+    this._clearNoChainIfIdle();
     const inChainResponse = (this._chainRespondingSeat === p); // 本人宛ての chain/chain_attack 応答から呼ばれた時だけ true
     if (!inChainResponse) {
       // 通常起動: チェーン中・プロンプト中・解決待ち中は不可、自分のターンの人だけ
@@ -1814,6 +1885,7 @@ class GameState extends EventEmitter {
 
   // ======== ターン終了 ========
   endTurn(playerIdx) {
+    this._clearNoChainIfIdle();
     if (playerIdx !== this.me()) return;
     if (this.G.chainDepth > 0 || this.G.effectStack.length > 0) return;
     if (this.pendingPrompt[0] || this.pendingPrompt[1]) return;
@@ -2645,6 +2717,25 @@ const PROMPT_HANDLERS = {
       }
     }
     this.returnToChain(playerIdx);
+  },
+
+  // メンバーシップ限定コンテンツ: 使うカードを選んだ。ここで初めて、このカードの応援2を払ってゴミ箱へ送り、選んだカードをふつうに使う。
+  // キャンセル(idx:-1)・候補に無い番号は、何も払わず、このカードも手札に残す
+  membership_pick(playerIdx, response, pending) {
+    const P = this.G.players[playerIdx];
+    const src = P.hand.find(h => h.uid === pending.data.srcUid);
+    const idx = Number.isInteger(response.idx) ? response.idx : -1;
+    const pick = (src && idx >= 0) ? this._membershipCandidates(playerIdx, src).find(t => t.idx === idx) : null;
+    if (!pick) { this.broadcastState(); return; }
+    const chosen = P.hand[idx];
+    this.tapMana(src.cost, playerIdx);
+    P.hand.splice(P.hand.indexOf(src), 1); P.grave.push(src);
+    this.G.lastAction = 'P' + (playerIdx + 1) + ': ' + src.name + ' → ' + chosen.name + '（打ち消し不可）';
+    this.log('P' + (playerIdx + 1) + ':' + src.name + '→' + chosen.name);
+    this.toast(src.name + ' → ' + chosen.name + '（打ち消し不可）', 'effect', src.id);
+    this._noChain = true; // ここから、選んだカードの解決が全部終わるまで、誰も割り込めない(_clearNoChainIfIdle が外す)
+    this.playCard(playerIdx, P.hand.indexOf(chosen), true);
+    this._clearNoChainIfIdle(); // 何も始まらずに終わった時(対象なし等)のため
   },
 
   seishun_kiben_target(playerIdx, response, pending) {

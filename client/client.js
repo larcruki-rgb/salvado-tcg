@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 169;
+var CLIENT_V = 170;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE, specName: (function() { try { return localStorage.getItem('salvado_spec_name') === '1'; } catch (e) { return false; } })() }); // specName: 観戦している人に自分の名前を出すか(client/spectate.js)
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -1653,6 +1653,7 @@ var CARD_FULL_TEXT = {
   'black_vortex': 'このカードは攻撃にもブロックにも参加できない。<br>このカードが場にいる限り、自分の『魔物』属性を持つキャラの攻撃とHPは<span class="keyword">+100</span>される。<br>自分の『13魔王』・『魔王』・『魔物』属性を持つキャラが破壊される時、このカードを生贄に捧げて(蘇生不可)、そのキャラを<span class="keyword">蘇生</span>できる。<br><br><span class="card-flavor">「たらら～♪」</span>',
   'menhera': '場(お互い)にいる『ヒロイン』属性を持つキャラ1体につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「私以外の女と話さないで」</span>',
   'steil': '<span class="card-flavor">「僕は勇者ステイル！ お前を倒す者の名だ！」</span>',
+  'membership': 'このカードの効果は打ち消されず、割り込みもできない。<br>あなたの手札からカードを1枚選び、そのカードのコストを支払って使用する。そのカードの効果も打ち消されず、割り込みもできない。<br><br><span class="card-flavor">「課金で手に入る、あなただけの限定コンテンツにゃ！」</span>',
   'atria': '<span class="cost-inline">【応援1】：</span>味方の投稿キャラ1体の蓄積ダメージを0にする。<br>自分の場の他の投稿キャラが破壊される時、<span class="cost-inline">【応援3】</span>でそのキャラを<span class="keyword">蘇生</span>できる。<br>自分の場の『主人公』属性を持つキャラが戦闘ダメージを受けるたび、このカードの攻撃を永続的に<span class="keyword">+100</span>する。<br><br><span class="card-flavor">「素晴らしい。回復します」</span>',
   'yandere': '自分のゴミ箱にある『主人公』属性を持つカード1枚につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「あなたは私のことだけを見ていてくださいね」</span>',
   'token_shark': '「冥海主 キャプテン・ジョー」で出てくる『魔物』属性のトークン。デッキには入れられない。',
@@ -2301,6 +2302,16 @@ function handlePrompt(type, data) {
       break;
     }
 
+    case 'membership_pick': {
+      let h = '<h3>メンバーシップ限定コンテンツ: 使うカードを選択</h3><div style="font-size:12px;color:#aaa;margin-bottom:8px;">選んだカードは打ち消されず、割り込まれません。応援は選んだ時にまとめて払います（いま使える応援: ' + data.mana + '）</div><div class="modal-cards">';
+      data.targets.forEach(t => {
+        h += '<div class="modal-card" onclick="respondPrompt({idx:' + t.idx + '})"><b>' + (t.displayName || t.name) + '</b><br>' + (t.alt ? '必要な応援: 2（＋クリエイター2枚を捨てる）' : '必要な応援: ' + t.total + '（2＋' + t.cost + '）') + '</div>';
+      });
+      h += '</div><button onclick="respondPrompt({idx:-1})">キャンセル</button>';
+      showModal(h, 'play');
+      break;
+    }
+
     case 'seishun_kiben_target': {
       let h = '<h3>青春詭弁: 無料投稿する対象を選択</h3><div class="modal-cards">';
       data.targets.forEach(t => {
@@ -2681,7 +2692,8 @@ var DECK_CARDS = [
   {id:'yandere',name:'ヤンデレヒロイン',cost:2,power:100,toughness:100,text:'自分のゴミ箱の主人公1枚につき攻撃+100',max:4},
   // --- 傷つくあなたが好き(2026-12 公開グループ ousatsu) ---
   {id:'steil',name:'勇者 ステイル',cost:4,power:400,toughness:400,text:'',max:2},
-  {id:'atria',name:'鏖殺公 アトリア',cost:5,power:400,toughness:200,text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',max:2}
+  {id:'atria',name:'鏖殺公 アトリア',cost:5,power:400,toughness:200,text:'【応援1】味方1体全回復/他の味方の破壊時【応援3】蘇生/自分の主人公が戦闘ダメージを受けるたび攻撃+100(永続)',max:2},
+  {id:'membership',name:'メンバーシップ限定コンテンツ',cost:2,text:'割り込み不可・打ち消し不可/手札のカード1枚を、そのコストを払って使う(そのカードも打ち消されず、割り込まれない)',max:2}
 ];
 
 var THEME_DECKS = {
@@ -3075,6 +3087,7 @@ var CARD_DETAILS = {
   menhera: { name: 'メンヘラヒロイン', desc: 'コスト2 攻撃100 HP100\n場(お互い)のヒロイン1体につき攻撃+100' },
   yandere: { name: 'ヤンデレヒロイン', desc: 'コスト2 攻撃100 HP100\n自分のゴミ箱の主人公1枚につき攻撃+100' },
   steil: { name: '勇者 ステイル', desc: 'コスト4 攻撃400 HP400' },
+  membership: { name: 'メンバーシップ限定コンテンツ', desc: 'コスト2\n割り込み不可(打ち消しもできない)\n手札のカード1枚を、そのコストを払って使う\nそのカードも打ち消されず、割り込まれない' },
   atria: { name: '鏖殺公 アトリア', desc: 'コスト5 攻撃400 HP200\n【応援1】: 味方1体のダメージ全回復\n他の味方の破壊時: 【応援3】で蘇生\n自分の主人公が戦闘ダメージを受けるたび 攻撃+100(永続)' },
   lucia: { name: 'ドラゴン娘 ルシア', desc: 'コスト4 攻撃200 HP200\n【応援3】(1ターンに1度): ターン終了時まで+300/+300, 飛行\n【応援5】+T: 自身以外の全キャラに200ダメージ\n「なあ、アルス。こいつ食べていい？」' },
   dansou: { name: '男装系ヒロイン', desc: 'コスト3 攻撃' + 100 + ' HP' + 300 + '\n【応援3】攻撃+200\n「まぁ僕は女だけどね？」' },

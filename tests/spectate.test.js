@@ -108,6 +108,12 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     const opened = Spectate.watchable(x.room);
     Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
     ok(before === true && closed === false && list === 0 && add === false && opened === true, 'S34) 公開前のカードが入ったデッキの対戦は一覧に出ず、観戦もできない。公開されたら見られる');
+    // 公開中に見始めた後で、スイッチを閉じ直した: 次の知らせの時に観戦を終わらせる(盤面を送り続けない)
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: true } });
+    const w = sock(); const joined = x.room.addWatcher(w); const n0 = evs(w, 'stateUpdate').length;
+    Release._setForTest({ released: true, groups: { kawauso: true, maou13: true, ousatsu: false } });
+    x.gs.emit('stateUpdate'); x.gs.emit('toast', { msg: 'x' });
+    ok(joined === true && evs(w, 'stateUpdate').length === n0 && evs(w, 'spectateFailed').length === 1 && evs(w, 'toast').length === 0 && x.room.spectators.size === 0 && w.watchRoom === null, 'S37) 見ている最中に公開を閉じ直したら、その対戦の観戦は終わる(その後の盤面は届かない)');
     stop(x); }
   // 掲示板のカード添付: 配布済みアプリ向けの「描かれた一覧から公開前のカードを外す」処理
   { const src = fs.readFileSync(path.join(ROOT, 'shared/cards.js'), 'utf8'); const removed = [];
