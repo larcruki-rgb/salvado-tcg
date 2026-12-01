@@ -585,8 +585,9 @@ io.on('connection', (socket) => {
     if (socket._startSeq !== _seq || socket.connected === false) return; // 待っている間に別の操作をした・切断した
     if (!flags.newUi167) { socket.emit('spectateFailed', { msg: '観戦はまだ使えません' }); return; } // 画面を出すスイッチが開くまでは使えない
     if (inLivePvp(socket)) { socket.emit('spectateFailed', { msg: '対戦中は観戦できません' }); return; } // 観戦に移ると今の対戦を捨てることになるので断る
+    Spectate.setHandsOn(flags.watchHands); // 手札を見せるスイッチ(閉じていたら、流す時に手札を抜く)
     const room = Spectate.findByWatchId(rooms, id);
-    if (!room || !Spectate.watchable(room)) { socket.emit('spectateFailed', { msg: 'この対戦はもう終わっています' }); return; }
+    if (!room || !Spectate.joinable(room)) { socket.emit('spectateFailed', { msg: 'この対戦はもう終わっています' }); return; }
     if (room.spectators && room.spectators.size >= Spectate.MAX_WATCHERS && !room.spectators.has(socket)) { socket.emit('spectateFailed', { msg: 'この対戦は見ている人がいっぱいです' }); return; }
     detachSocketFromRooms(socket); // 待機中の部屋・1人用の対戦・前の観戦から抜ける
     socket.roomId = null; socket.seat = undefined;
@@ -1296,6 +1297,7 @@ app.post('/api/app/meetups', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // ロビーの表示設定(管理用トークン): { newUi167: true/false, showPlayedToday: true/false, starterDeck: 'fantasy'|'lovecome'|'creator', newcardsTeaser: 'auto'|'off', newcardsWhen: '11/29(日)', newcardsGroup: 'kawauso'|'maou13' }
+Lobby.getFlags().then(f => Spectate.setHandsOn(f.watchHands)).catch(() => {}); // 観戦で手札を見せるスイッチを、起動時に読んでおく
 app.get('/api/app/lobby-flags', async (req, res) => { res.set('Cache-Control', 'no-store'); try { res.json(await Lobby.getFlags()); } catch (e) { res.status(500).json({ error: e.message }); } });
 app.post('/api/app/lobby-flags', async (req, res) => {
   const token = process.env.BOARD_ADMIN_TOKEN || '';
@@ -1305,6 +1307,7 @@ app.post('/api/app/lobby-flags', async (req, res) => {
     if (b.showPlayedToday !== undefined) { if (typeof b.showPlayedToday !== 'boolean') return res.status(400).json({ error: 'showPlayedToday は true/false' }); next.showPlayedToday = b.showPlayedToday; }
     if (b.starterDeck !== undefined) { if (!require('../shared/cards').STARTER_DECKS[b.starterDeck]) return res.status(400).json({ error: 'starterDeck は fantasy / lovecome / creator' }); next.starterDeck = b.starterDeck; }
     if (b.newUi167 !== undefined) { if (typeof b.newUi167 !== 'boolean') return res.status(400).json({ error: 'newUi167 は true/false' }); next.newUi167 = b.newUi167; }
+    if (b.watchHands !== undefined) { if (typeof b.watchHands !== 'boolean') return res.status(400).json({ error: 'watchHands は true/false' }); next.watchHands = b.watchHands; Spectate.setHandsOn(b.watchHands); } // 観戦で両者の手札を見せるか(閉じると、その時から手札を抜いて流す)
     if (b.newcardsTeaser !== undefined) { if (b.newcardsTeaser !== 'auto' && b.newcardsTeaser !== 'off') return res.status(400).json({ error: 'newcardsTeaser は auto / off' }); next.newcardsTeaser = b.newcardsTeaser; }
     if (b.newcardsWhen !== undefined) { if (typeof b.newcardsWhen !== 'string' || !b.newcardsWhen || b.newcardsWhen.length > 20) return res.status(400).json({ error: 'newcardsWhen は20文字までの文字列' }); next.newcardsWhen = b.newcardsWhen; }
     if (b.newcardsGroup !== undefined) { if (typeof b.newcardsGroup !== 'string' || !Lobby.TEASER_GROUPS.includes(b.newcardsGroup)) return res.status(400).json({ error: 'newcardsGroup は ' + Lobby.TEASER_GROUPS.join(' / ') }); next.newcardsGroup = b.newcardsGroup; }

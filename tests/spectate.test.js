@@ -1,4 +1,5 @@
 // 観戦: 手札が漏れない・名前を明かさない・操作が通らない・対象は対人戦だけ。実行: node tests/spectate.test.js
+process.env.WATCH_DELAY_MS = '0'; // このテストは「おくらせない設定」の決まりを見る(すぐ届く・手札は伏せる)。既定の100秒おくれ・手札つきは tests/spectate_delay.test.js
 const path = require('path'); const ROOT = path.join(__dirname, '..'); const EventEmitter = require('events'); const fs = require('fs');
 const Spectate = require(path.join(ROOT, 'server/spectate.js')); const GameRoom = require(path.join(ROOT, 'server/GameRoom.js')); const db = require(path.join(ROOT, 'server/db.js'));
 const { STARTER_DECKS } = require(path.join(ROOT, 'shared/cards.js'));

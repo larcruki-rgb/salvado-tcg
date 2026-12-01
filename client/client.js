@@ -42,7 +42,7 @@ function getDeviceKey() {
   return k;
 }
 // 同梱している client.js の版。index.html の client.js?v=NNN と必ず同じ番号にする(強制更新の判定に使う。tests/app_gate.test.js が照合)
-var CLIENT_V = 171;
+var CLIENT_V = 172;
 const _sockAuth = Object.assign({}, window.SALVADO_SOCKET_AUTH || {}, { deviceKey: getDeviceKey(), clientV: CLIENT_V, native: !!API_BASE, specName: (function() { try { return localStorage.getItem('salvado_spec_name') === '1'; } catch (e) { return false; } })() }); // specName: 観戦している人に自分の名前を出すか(client/spectate.js)
 const socket = API_BASE ? io(API_BASE, { auth: _sockAuth }) : io({ auth: _sockAuth });
 let myState = null;
@@ -1044,8 +1044,8 @@ function applyPlayerNames() {
   if (opp) { opp.textContent = on; opp.title = on; opp.onclick = function(){ if (typeof showToast === 'function') showToast('相手: ' + on); }; }
   if (me) { me.textContent = mn; me.title = mn; me.onclick = function(){ if (typeof showToast === 'function') showToast('自分: ' + mn); }; }
 }
-socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr, spectator: _sp }) => {
-  window._isSpectator = !!_sp; // 観戦中(見るだけ・手札は伏せる。client/spectate.js)
+socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr, spectator: _sp, watchDelay: _wd, openHands: _oh }) => {
+  window._isSpectator = !!_sp; // 観戦中(見るだけ。手札は100秒おくれで両方見える。client/spectate.js)
   _swordSeen = null; // 新しい対戦: 聖剣が付いた時の声は、最初の盤面では鳴らさない
   if (!_sp && window.Spectate && Spectate.cleanup) Spectate.cleanup(); // 観戦の表示(操作ボタンを隠す印・「観戦中」)が残らないように
   _qmRetryCancel(); // 別の対戦が始まった: 自動の探し直しはやめる
@@ -1057,7 +1057,7 @@ socket.on('joined', ({ roomId, seat, names, isEndless, isTraining: _tr, spectato
   _playerNames = Array.isArray(names) ? names.slice(0, 2) : [null, null];
   _waitSeat = -1;
   applyPlayerNames();
-  if (_sp) { document.getElementById('lobbyStatus').textContent = '観戦中'; if (window.Spectate) Spectate.onJoined(); return; }
+  if (_sp) { document.getElementById('lobbyStatus').textContent = '観戦中'; if (window.Spectate) Spectate.onJoined({ watchDelay: _wd, openHands: _oh }); return; }
   document.getElementById('lobbyStatus').textContent = 'ルーム ' + roomId + ' に参加 (Seat ' + (seat + 1) + ')';
 });
 

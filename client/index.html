@@ -147,7 +147,7 @@
     </div>
     <!-- いま対戦中(観戦)。lobby.js → spectate.js が /board/lobby の live から入れる。スイッチ newUi167 が開くまで隠す -->
     <div id="lobbyWatch" class="lb-recruit lb-watch" hidden>
-      <div class="lb-recruit-head"><img class="lb-chip-ic" src="img/lobby_icon_room.png" alt=""> いま対戦中 <b id="lobbyWatchCount"></b><span class="lb-watch-note">見るだけ・手札は見えません</span></div>
+      <div class="lb-recruit-head"><img class="lb-chip-ic" src="img/lobby_icon_room.png" alt=""> いま対戦中 <b id="lobbyWatchCount"></b><span class="lb-watch-note" id="lobbyWatchNote">見るだけ</span></div>
       <div id="lobbyWatchList" class="lb-recruit-list"></div>
       <label class="lb-watch-pref"><input type="checkbox" id="specNameChk" onchange="Spectate.setShowName(this.checked)"><span><b>観戦で自分の名前を出す</b><small>オフの間は「プレイヤーA／B」と表示されます。大会に出る時はオンにしてください</small></span></label>
     </div>
@@ -352,14 +352,14 @@
 </script>
 <script src="letterbox.js?v=1"></script>
 <script src="account.js?v=5"></script>
-<script src="client.js?v=171"></script>
+<script src="client.js?v=172"></script>
 <script src="training.js?v=1"></script>
-<script src="spectate.js?v=1"></script>
+<script src="spectate.js?v=2"></script>
 <script src="board.js?v=12"></script>
 <script src="lobby.js?v=14"></script>
 <script src="view_switch.js?v=2"></script>
 <script src="viewer_topbar.js?v=1"></script>
-<script src="opp_hand_display.js?v=3"></script>
+<script src="opp_hand_display.js?v=4"></script>
 <script src="hamburger_menu.js?v=5"></script>
 <script src="volume_control.js?v=1"></script>
 <script src="ads.js?v=7"></script>

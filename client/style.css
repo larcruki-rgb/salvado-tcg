@@ -1793,6 +1793,24 @@ body.has-banner #lobbyScreen.active{height:calc(100vh - var(--ad-reserve,0px));}
 #specLeaveBtn{position:fixed;z-index:102;left:14px;bottom:14px;margin:0;min-width:0;background:#fff;color:#5a4a32;font-weight:800;font-size:14px;padding:10px 18px;border-radius:14px;border:3px solid #ffd76a;box-shadow:0 3px 0 #e2b84a;text-shadow:none;cursor:pointer;}
 /* 裏向きの手札: ふだんの手札と同じ大きさ(spectate.js が測って入れる)・枠なし */
 .mini-card.spec-back{box-sizing:border-box;border:none !important;padding:0 !important;min-height:0;background:url('img/board_f/hand_back.png') center/100% 100% no-repeat !important;box-shadow:0 2px 6px rgba(0,0,0,.28);cursor:default;}
+/* 観戦: 奥の人の手札(上の小さい列)を表向きの絵で出す。タップで大きく開く(#specOppPanel) */
+#gameScreen.spectating .opp-hand-cards.spec-open{pointer-events:auto;cursor:pointer;}
+.opp-hand-card.opp-hand-open{box-sizing:border-box;background-color:#2b2740;background-repeat:no-repeat;background-size:cover;background-position:center 18%;border:1px solid rgba(255,255,255,.85);}
+.opp-hand-card.opp-hand-open.no-art{background-image:none;background-color:#4a437a;display:flex;align-items:center;justify-content:center;color:#fff;font-size:8px;font-weight:800;line-height:1;overflow:hidden;}
+.opp-hand-cards.spec-open::after{content:'🔍拡大';flex:0 0 auto;align-self:center;margin-left:4px;padding:2px 5px;font-size:9px;font-weight:800;line-height:1;color:#5a4a32;background:#fff;border:1px solid #ffd76a;border-radius:999px;white-space:nowrap;}
+#specOppPanel{position:absolute;z-index:70;left:50%;transform:translateX(-50%);box-sizing:border-box;max-width:96%;background:rgba(28,24,48,.94);border:2px solid #ffd76a;border-radius:12px;padding:6px 10px 8px;box-shadow:0 6px 18px rgba(0,0,0,.45);}
+#specOppPanel .spec-opp-head{display:flex;align-items:center;justify-content:space-between;gap:14px;color:#ffe9a8;font-size:12px;font-weight:800;margin-bottom:5px;white-space:nowrap;}
+#specOppPanel .spec-opp-close{margin:0;min-width:0;padding:3px 12px;font-size:11px;font-weight:800;color:#5a4a32;background:#fff;border:2px solid #ffd76a;border-radius:999px;box-shadow:none;text-shadow:none;cursor:pointer;}
+#specOppPanel .spec-opp-cards{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#specOppPanel .spec-opp-cards .mini-card{flex:0 0 auto;cursor:default;}
+#specOppPanel .spec-opp-none{color:#cfc8e8;font-size:12px;padding:6px 2px;}
+/* 観戦: まだ映っていない間の「まもなく映ります」 */
+#specWait{position:absolute;z-index:95;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,24,.55);}
+.spec-wait-box{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(28,24,48,.96);border:3px solid #ffd76a;border-radius:16px;padding:16px 26px;color:#fff;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.spec-wait-box b{font-size:18px;letter-spacing:.04em;}
+.spec-wait-box span{font-size:14px;color:#ffe9a8;font-weight:700;}
+.spec-wait-box span i{font-style:normal;font-size:26px;font-weight:800;color:#ffd76a;margin:0 2px;}
+.spec-wait-box small{font-size:11px;color:#cfc8e8;line-height:1.5;}
 .ham-spectate{display:none;}
 .hamburger-panel.spectate .ham-spectate{display:block;}
 .hamburger-panel.spectate .ham-normal{display:none;}

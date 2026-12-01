@@ -161,8 +161,66 @@ class GameRoom {
 
   // ==== 観戦(server/spectate.js) ====
   _watchers() { return this.spectators && this.spectators.size ? this.spectators : null; }
-  // 観戦者全員に送る。data が関数なら、観戦者がいる時だけ呼んで作る
-  _toWatchers(ev, data) {
+  // 観戦者に届くのを何ミリ秒おくらせるか(部屋ごとに、最初に使った時の値で固定する)
+  _watchDelayMs() { if (this._watchDelay === undefined) this._watchDelay = Spectate.delayMs(); return this._watchDelay; }
+  // 手札入りの盤面を記録するか。十分におくらせる時だけ(見せるかどうかは、流す時にロビーのスイッチ watchHands も見る)
+  _watchOpen() { return this._watchDelayMs() >= Spectate.OPEN_MIN_MS; }
+  // 観戦者全員に送る。data が関数なら、要る時だけ呼んで作る。
+  // おくらせる設定の時は、その場では送らず、今の中身を写して待たせておく(_watchPush)。観戦者がいなくても写す(後から見始めた人に、100秒前の盤面から見せるため)。
+  // opt.now=true: おくらせずにすぐ送る(見ている人の数・名前の出し方の変更。対戦の中身ではない物だけ)
+  _toWatchers(ev, data, opt) {
+    if (this._watchDelayMs() > 0 && !(opt && opt.now)) {
+      if (!Spectate.pvpType(this)) return; // 1人用の対戦は観戦の対象外なので、写さない
+      this._watchPush(ev, typeof data === 'function' ? data() : data);
+      return;
+    }
+    this._emitWatchers(ev, data);
+  }
+  // 待たせておく列に足す。中身はその場で文字にして写す(後で盤面が変わっても、写した時のまま流れるように)
+  _watchPush(ev, d) {
+    const q = this._watchQ || (this._watchQ = []);
+    const j = d === undefined ? null : JSON.stringify(d);
+    q.push({ at: Spectate.now() + this._watchDelayMs(), ev, j, turn: (ev === 'stateUpdate' && d && d.turn) || 0 });
+    this._watchBytes = (this._watchBytes || 0) + (j ? j.length : 0);
+    // 上限を超えたら古い物から捨てる(早く流すことは絶対にしない。捨てても、後の盤面が届けば画面は追いつく)。結果(gameOver)だけは捨てない
+    while (q.length > 1 && (q.length > Spectate.QUEUE_MAX || this._watchBytes > Spectate.QUEUE_MAX_BYTES)) {
+      const i = q.findIndex(x => x.ev !== 'gameOver'); if (i < 0 || i === q.length - 1) break;
+      const x = q.splice(i, 1)[0]; this._watchBytes -= x.j ? x.j.length : 0;
+    }
+    this._watchArm();
+  }
+  _watchArm() {
+    if (this._watchT || !this._watchQ || !this._watchQ.length) return;
+    const wait = Math.max(0, this._watchQ[0].at - Spectate.now());
+    this._watchT = setTimeout(() => { this._watchT = null; this._watchFlush(); }, wait);
+    if (this._watchT.unref) this._watchT.unref();
+  }
+  // 時間が来た物を、写した順に流す
+  _watchFlush() {
+    const q = this._watchQ; if (!q) return;
+    const now = Spectate.now();
+    while (q.length && q[0].at <= now) {
+      const it = q.shift(); this._watchBytes -= it.j ? it.j.length : 0;
+      // 後から見始めた人に渡す「今、観戦者に見えている所」
+      if (it.ev === 'stateUpdate') this._watchState = it.j;
+      else if (it.ev === 'turnTimer') this._watchTimer = { j: it.j, at: now };
+      else if (it.ev === 'gameOver') this._watchOver = it.j;
+      if (it.turn) this._watchTurn = it.turn; // 一覧の「Nターン目」用
+      if (it.ev === 'logNamed') { // 名前入りのログ: 名前は今の設定で入れる
+        this._emitWatchers('log', () => { const d = JSON.parse(it.j); const nm = String(this.watchNames()[d.seat]).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); return nm + d.text; });
+        continue;
+      }
+      this._emitWatchers(it.ev, () => this._watchParse(it.ev, it.j));
+    }
+    this._watchArm();
+  }
+  // 写しておいた中身を戻す。盤面は、ロビーのスイッチ watchHands が閉じていたら手札を抜く
+  _watchParse(ev, j) {
+    if (j === null || j === undefined) return undefined;
+    const d = JSON.parse(j);
+    return (ev === 'stateUpdate' && !Spectate.handsOn()) ? Spectate.stripHands(d) : d;
+  }
+  _emitWatchers(ev, data) {
     const w = this._watchers(); if (!w) return;
     // 見ている最中に公開スイッチを閉じ直した時: 公開前のカードが入った対戦は、その場で観戦を終わらせる(盤面を送り続けない。Codex指摘)
     if (Spectate.hasUnreleased(this)) {
@@ -178,21 +236,43 @@ class GameRoom {
     const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // 画面はログを HTML として入れるので、名前の記号は文字に直す
     const n = escH(this.names[seat] || 'P' + (seat + 1));
     for (let i = 0; i < 2; i++) if (this.sockets[i]) this.sockets[i].emit('log', n + text);
+    // おくらせて流す時は、席と文だけ写しておき、名前は流す時の設定で入れる(写した後に名前を伏せ直した人の名前が、後から流れるログに出ないように)
+    if (this._watchDelayMs() > 0) { if (Spectate.pvpType(this)) this._watchPush('logNamed', { seat, text }); return; }
     this._toWatchers('log', () => escH(this.watchNames()[seat]) + text);
   }
-  _watchInfo() { this._toWatchers('watchInfo', () => ({ count: this.spectators.size })); }
-  // 観戦を始める。今の盤面・残り時間をすぐ送る。返り値: true=入れた
+  _watchInfo() { this._toWatchers('watchInfo', () => ({ count: this.spectators.size }), { now: true }); }
+  // 観戦を始める。返り値: true=入れた。
+  // おくらせない設定の時: 今の盤面・残り時間をすぐ送る。おくらせる設定の時: 今ではなく「観戦者に見えている所」(_watchState)を送る。
+  // まだ何も流れていない(始まって100秒たっていない)対戦は、あと何秒で映るかだけ知らせる(watchWait)。**今の盤面は絶対に送らない**(手札が入っている)
   addWatcher(socket) {
-    if (!Spectate.watchable(this)) return false;
+    if (!Spectate.joinable(this)) return false;
     if (socket.connected === false) return false; // もう切れている接続は入れない(枠を埋めたままになる)
     if (!this.spectators) this.spectators = new Set();
     if (!this.spectators.has(socket) && this.spectators.size >= Spectate.MAX_WATCHERS) return false;
     this.spectators.add(socket);
     socket.watchRoom = this;
-    const G = this.game.G;
-    socket.emit('joined', { roomId: null, seat: 0, names: this.watchNames(), spectator: true, turn: G.turn, currentPlayer: G.cp });
-    const t = this.getTurnTimerState(); if (t) socket.emit('turnTimer', t);
-    socket.emit('stateUpdate', this.game.getStateForSpectator());
+    const G = this.game.G, delay = this._watchDelayMs();
+    if (!delay) {
+      socket.emit('joined', { roomId: null, seat: 0, names: this.watchNames(), spectator: true, turn: G.turn, currentPlayer: G.cp, watchDelay: 0, openHands: false });
+      const t = this.getTurnTimerState(); if (t) socket.emit('turnTimer', t);
+      socket.emit('stateUpdate', this.game.getStateForSpectator());
+      this._watchInfo();
+      return true;
+    }
+    const cur = this._watchState ? this._watchParse('stateUpdate', this._watchState) : null;
+    socket.emit('joined', { roomId: null, seat: 0, names: this.watchNames(), spectator: true, turn: cur ? cur.turn : 1, currentPlayer: cur ? cur.cp : 0,
+      watchDelay: Math.round(delay / 1000), openHands: this._watchOpen() && Spectate.handsOn() });
+    if (cur) {
+      if (this._watchTimer && this._watchTimer.j && !this._watchOver) { // 残り時間は、その知らせが観戦者に流れてからの経過ぶんを引く
+        const t = JSON.parse(this._watchTimer.j); const left = Math.max(0, (t.remaining || 0) - Math.floor((Spectate.now() - this._watchTimer.at) / 1000));
+        socket.emit('turnTimer', { remaining: left, total: t.total });
+      }
+      socket.emit('stateUpdate', cur);
+      if (this._watchOver) socket.emit('gameOver', JSON.parse(this._watchOver));
+    } else {
+      const q = this._watchQ; const first = q && q.length ? q[0].at : Spectate.now() + delay;
+      socket.emit('watchWait', { sec: Math.max(1, Math.ceil((first - Spectate.now()) / 1000)), delay: Math.round(delay / 1000) });
+    }
     this._watchInfo();
     return true;
   }
@@ -202,7 +282,7 @@ class GameRoom {
     this._watchInfo();
   }
   // 名前を出す設定が対戦の途中で変わった時、観戦者の表示を直す
-  pushWatchNames() { this._toWatchers('specNames', () => ({ names: this.watchNames() })); }
+  pushWatchNames() { this._toWatchers('specNames', () => ({ names: this.watchNames() }), { now: true }); } // 名前を伏せ直した時にすぐ効くよう、おくらせない
 
   leave(socket, seatArg) {
     let seat = seatArg !== undefined ? seatArg : socket.seat;
@@ -399,7 +479,7 @@ class GameRoom {
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('stateUpdate', gs.getStateForPlayer(i));
       }
-      this._toWatchers('stateUpdate', () => gs.getStateForSpectator()); // 観戦者には手札を抜いた盤面
+      this._toWatchers('stateUpdate', () => gs.getStateForSpectator(this._watchOpen())); // 観戦者には、おくらせて流す時だけ手札入りの盤面(おくらせない設定なら手札を抜く)
     });
     gs.on('log', (msg) => {
       for (let i = 0; i < 2; i++) {
@@ -559,6 +639,8 @@ class GameRoom {
     this.state = 'playing';
     this.startedAt = Date.now();
     this.showName = [0, 1].map(i => !!(this.sockets[i] && this.sockets[i].specName === true));
+    if (this._watchT) { clearTimeout(this._watchT); this._watchT = null; }
+    this._watchQ = []; this._watchBytes = 0; this._watchState = null; this._watchTimer = null; this._watchOver = null; this._watchTurn = 0; // 観戦用の写し(server/spectate.js)
     this.game = new GameState(this.roomId);
     const gs = this.game;
     this._setupGameEvents(gs);
@@ -601,6 +683,8 @@ class GameRoom {
         for (let i = 0; i < 2; i++) {
           if (this.sockets[i]) this.sockets[i].emit('toast', { msg: i === first ? '抽選の結果、あなたが先行です' : '抽選の結果、あなたは後攻です', type: 'info' });
         }
+        // 観戦用に、配った直後の盤面を写しておく(おくらせて流す設定の時だけ意味がある。最初の操作まで盤面の知らせが出ないので、これが無いと見始めた人に何も映らない)
+        this._toWatchers('stateUpdate', () => gs.getStateForSpectator(this._watchOpen()));
       }
     }
   }

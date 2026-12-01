@@ -359,10 +359,15 @@ class GameState extends EventEmitter {
     };
   }
 
-  // 観戦者向けの盤面: 席0から見た盤面のうち、手札の中身を抜いて枚数だけにする(両者の手札を伏せる)。操作はできないので isMyTurn は常に false
-  getStateForSpectator() {
+  // 観戦者向けの盤面: 席0から見た盤面。操作はできないので isMyTurn は常に false。
+  // open=false(既定): 手札の中身を抜いて枚数だけにする(両者の手札を伏せる)
+  // open=true: 両者の手札を入れる(me.hand=席0、opp.hand=席1)。**この盤面は、遅らせて流す時にだけ作る**(GameRoom._watchOpen。すぐ流すと対戦中の相手に筒抜けになる)
+  getStateForSpectator(open) {
     const s = this.getStateForPlayer(0);
-    s.me = Object.assign({}, s.me, { hand: [], handCount: this.G.players[0].hand.length });
+    const h0 = this.G.players[0].hand, h1 = this.G.players[1].hand;
+    s.me = Object.assign({}, s.me, { hand: open ? h0 : [], handCount: h0.length });
+    if (open) s.opp = Object.assign({}, s.opp, { hand: h1 });
+    s.openHands = !!open;
     s.isMyTurn = false;
     s.spectator = true;
     s.logs = []; // ログには手札に加えたカードの名前が入る物があるので、観戦者には渡さない
