@@ -306,7 +306,10 @@ class GameState extends EventEmitter {
   log(m) { this.logs.push(m); this.emit('log', m); }
   toast(msg, type, cardId, opts) {
     var o = opts || {};
-    // o.secret: まだ手札にあるカードの名前が入る知らせ(出そうとして出せなかった時など)。観戦者には送らない(GameRoom が見る)
+    // o.only = 席(0/1): その席の人にだけ届ける知らせ。まだ手札にあるカードの名前が入る物(出そうとして出せなかった時)に使う。
+    // 相手にも観戦者にも送らない(GameRoom が見る)。解決結果のまとめ(_pendingResults)は両者に届くので、そこには混ぜずに直接出す
+    if (o.only === 0 || o.only === 1) { this.emit('toast', { msg, type, cardId: cardId || null, isActivated: o.isActivated || false, by: o.by || null, only: o.only, secret: true }); return; }
+    // o.secret: 対戦している2人には届け、観戦者には送らない知らせ
     if (this._pendingResults) { const r = { text: msg, type: type || 'default', cardId: cardId || null, isActivated: o.isActivated || false, by: o.by || null }; if (o.secret) r.secret = true; this._pendingResults.push(r); }
     else { const d = { msg, type, cardId: cardId || null, isActivated: o.isActivated || false, by: o.by || null }; if (o.secret) d.secret = true; this.emit('toast', d); } // by=効果を使ったカード(聖剣を持つ勇者など。声の出し分け用)
   }
@@ -778,17 +781,17 @@ class GameState extends EventEmitter {
     let c = this.G.players[playerIdx].hand[idx];
     if (!c) return;
     if (!this.canPlay(c, playerIdx)) { this.log('応援不足'); return; }
-    if (c.type === 'creature' && !this.checkLeg(c, playerIdx)) { this.log(c.name + '同名制限'); this.toast(c.name + ' は同名制限カードです', 'info', null, { secret: true }); return; }
+    if (c.type === 'creature' && !this.checkLeg(c, playerIdx)) { this.log('同名制限で出せない'); this.toast(c.name + ' は同名制限カードです', 'info', null, { only: playerIdx }); return; } // 手札に残るので、カード名は本人にだけ(ログにも入れない)
     // 動画復元など「ゴミ箱から出す」カード: 出せる投稿キャラがいない時は、カードも応援も使わずに知らせる
     // (以前は「動画復元 発動」とだけ出て、何も起きないままカードと応援5を失っていた)
     if (c.type === 'support' && c.abilities.includes('grave_play') && this._legalGraveCreatureCandidates(playerIdx).length === 0) {
-      this.log(c.name + ':ゴミ箱に出せる投稿キャラなし(発動せず)');
-      this.toast(c.name + ': ゴミ箱に出せる投稿キャラがいません', 'info', null, { secret: true });
+      this.log('ゴミ箱に出せる投稿キャラなし(発動せず)'); // カードは手札に残るので、名前は本人にだけ(ログにも入れない)
+      this.toast(c.name + ': ゴミ箱に出せる投稿キャラがいません', 'info', null, { only: playerIdx });
       this.broadcastState(); return;
     }
     if (c.type === 'support' && c.abilities.includes('sacrifice_kawauso') && this._kawausoOnField(playerIdx).length === 0) {
-      this.log(c.name + ':場にかわうそがいない(発動せず)');
-      this.toast(c.name + ': 場にかわうそがいません', 'info', null, { secret: true });
+      this.log('場にかわうそがいない(発動せず)'); // カードは手札に残るので、名前は本人にだけ(ログにも入れない)
+      this.toast(c.name + ': 場にかわうそがいません', 'info', null, { only: playerIdx });
       this.broadcastState(); return;
     }
     if (c.type === 'support') { this.playSupport(c, idx, playerIdx); return; }
@@ -2615,7 +2618,7 @@ const PROMPT_HANDLERS = {
       let card = hand[response.idx];
       if (!card || !(card.hero || card.heroine) || !this.checkLeg(card, playerIdx)) {
         // 弾く時は「今出せる候補」だけで選び直し。候補が無ければ解決を再開(動画復元と同じ作法)
-        if (card) { this.log('青春詭弁:' + card.name + '同名制限'); this.toast(card.name + ' は同名制限カードです', 'info', null, { secret: true }); }
+        if (card) { this.log('青春詭弁:同名制限で出せない'); this.toast(card.name + ' は同名制限カードです', 'info', null, { only: playerIdx }); } // 選んだカードは手札に残るので、名前は本人にだけ
         let legal = this._legalHandHeroCandidates(playerIdx);
         if (legal.length === 0) { this._continueAfterPick(); return; }
         this.prompt(playerIdx, 'seishun_kiben_target', Object.assign({}, pending && pending.data, { targets: legal }));

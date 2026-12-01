@@ -76,7 +76,7 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     ok(wT.join() === 'ブロックなし' && aT.includes('動画復元: ゴミ箱に出せる投稿キャラがいません') && wR.results[0].sub.map(s => s.text).join() === 'おおやけ' && aR.results[0].sub.length === 2, 'S30) 手札に残っているカードの名前が入る知らせは、観戦者にだけ届かない');
     x.room._clearAckTimeout(); x.gs._awaitingAck = false;
     const src = fs.readFileSync(path.join(ROOT, 'server/GameState.js'), 'utf8');
-    ok((src.match(/\{ secret: true \}/g) || []).length === 4, 'S31) 手札のカードを出せなかった時の知らせ4か所に、観戦者に見せない印が付いている');
+    ok((src.match(/null, \{ only: playerIdx \}\)/g) || []).length === 4, 'S31) 手札のカードを出せなかった時の知らせ4か所は、本人にだけ届ける指定になっている');
     const dead = sock(); dead.connected = false; ok(x.room.addWatcher(dead) === false && !x.room.spectators.has(dead), 'S27) 切れた接続は観戦者に入れない');
     stop(x); }
   { const room = new GameRoom('sp_hold'); const old = sock(true), neu = sock(false), b = sock(false);
@@ -84,6 +84,19 @@ const stop = x => { try { x.room._clearTurnTimer(); x.room._clearAckTimeout(); x
     room.join(b, 'はなこ', STARTER_DECKS.lovecome, 'u_b');
     ok(room.state === 'playing' && room.showName[0] === false && Spectate.names(room)[0] === 'プレイヤーA', 'S28) 名前を出す設定は、始まる時に席にいる接続のもので決まる(古い接続の「出す」が残らない)');
     stop({ room }); }
+
+  // 実際に「動画復元」をゴミ箱が空の時に出そうとする: 本人には知らせが届き、相手にも観戦者にもカードの名前が一切届かない(手札に残るため)
+  { const { makeCard, CARD_DB } = require(path.join(ROOT, 'shared/cards.js')); const x = pvp(); const w = sock(); x.room.addWatcher(w);
+    const cp = x.gs.G.cp, me = cp === 0 ? x.a : x.b, opp = cp === 0 ? x.b : x.a, P = x.gs.G.players[cp];
+    x.room.handleAction(me, 'startTurn', {}); await wait(50);
+    const fuku = makeCard(CARD_DB.find(c => c.id === 'douga_fukugen')), kawa = makeCard(CARD_DB.find(c => c.id === 'kawauso_kawaiso'));
+    P.hand = [fuku, kawa]; P.grave = []; P.mana = []; for (let k = 0; k < 8; k++) { const m = makeCard(CARD_DB.find(c => c.id === 'kaera')); m.manaTapped = false; P.mana.push(m); }
+    const n = [me.got.length, opp.got.length, w.got.length];
+    x.room.handleAction(me, 'playCard', { idx: 0 }); x.room.handleAction(me, 'playCard', { idx: 1 }); await wait(100);
+    const mine = me.got.slice(n[0]).filter(g => g[0] === 'toast').map(g => g[1].msg), oppTxt = JSON.stringify(opp.got.slice(n[1])), wTxt = JSON.stringify(w.got.slice(n[2]));
+    ok(P.hand.length === 2 && mine.length === 2 && mine[0].indexOf(fuku.name) === 0 && mine[1].indexOf(kawa.name) === 0 && me.got.slice(n[0]).every(g => g[0] !== 'toast' || (g[1].only === undefined && g[1].secret === undefined)), 'S32) 出せなかった時: カードは手札に残り、本人には知らせが届く(' + mine.join(' / ') + ')');
+    ok(oppTxt.indexOf(fuku.name) < 0 && oppTxt.indexOf(kawa.name) < 0 && wTxt.indexOf(fuku.name) < 0 && wTxt.indexOf(kawa.name) < 0 && opp.got.slice(n[1]).some(g => g[0] === 'stateUpdate'), 'S33) 相手にも観戦者にも、そのカードの名前はどこからも届かない(知らせ・ログ・盤面の履歴)');
+    stop(x); }
 
   { const x = pvp(); const w = sock(); x.room.addWatcher(w); x.room.leave(x.b, 1);
     const go = evs(w, 'gameOver')[0]; ok(go && go.winner === 0 && go.reason === 'disconnect' && go.spectator === true, 'S15) 片方が抜けて終わった時も、観戦者に結果が届く'); stop(x); }

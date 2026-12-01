@@ -529,5 +529,12 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - **名前を出す設定**: 端末ごと（localStorage `salvado_spec_name`）。接続時の auth `specName` と、変えた時の `specPref` で届く。席に着いた時に `room.showName[seat]` に写す。ゲスト等の既定の名前は、出す設定でも呼び名のまま。配布済みの古いアプリは送らない＝出さない。
 - **画面**: `client/spectate.js`（一覧・設定・観戦中の表示）。`client.js` 側は `window._isSpectator` を見て、操作を送らない（`socket.emit` の入口で `action` を捨てる）・名前の出し方・番の表示・結果画面を切り替える。`render()` の最後に `Spectate.afterRender` が手札を裏向きにして操作ボタンを消す。手札1枚の大きさは、本物のカードを1枚試しに描いて測る。裏面の絵は `img/board_f/hand_back.png`（65×96 と小さいので引き伸ばしている。大きい絵に差し替えるとくっきりする）。
 - **スイッチ**: `newUi167`（上の節）。閉じている間は、一覧を返さず、`spectate` も断る。
-- **テスト**: `tests/spectate.test.js`（S1〜S31）、通し `tests/spectate.e2e.js`（14項目。`BOARD_ADMIN_TOKEN=testadmin` でサーバーを立てる）。
+- **テスト**: `tests/spectate.test.js`（S1〜S33）、通し `tests/spectate.e2e.js`（14項目。`BOARD_ADMIN_TOKEN=testadmin` でサーバーを立てる）。
 - **まだ無いもの**: 対戦している本人に「見られている人数」を出す表示、観戦を断る設定、リプレイ。
+
+## 出せなかった手札のカードの知らせは本人にだけ（2026-12-01、オーナー「直して」）
+- 動画復元（ゴミ箱に出せるキャラがいない）・かわうそかわいそう（場にかわうそがいない）・同名制限（手札から出す時／青春詭弁で選んだ時）は、出せずにカードが手札に残る。以前はその知らせ（カード名入り）が相手の画面にも出て、手札が分かってしまっていた。
+- `GameState.toast(msg, type, cardId, { only: 席 })` で、その席の人にだけ届ける（`GameRoom` の toast の受け口が見る。相手にも観戦者にも送らない）。同じ場面のログからもカード名を抜いた（ログは画面に出していないが、相手の端末には届くため）。
+- **手札・山札に残るカードの名前が入る知らせやログを新しく足す時は、`only` を付ける。** 場・ゴミ箱・視聴者にあるカードの名前は、相手も見えるので今までどおりでよい。
+- まだ残っている物: 山札から手札に加えた時のログ（「NARI:○○→手札」など）は、相手の端末にも届く（画面には出していない。観戦者には送っていない）。サーチしたカードを相手に見せるかどうかはルールの話なので、変える時はオーナーに確認する。
+- テスト: `tests/spectate.test.js` の S32・S33、`tests/grave_play.test.js`、`tests/kawauso.test.js`。

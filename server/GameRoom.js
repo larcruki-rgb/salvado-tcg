@@ -403,6 +403,11 @@ class GameRoom {
       // 観戦者には送らない: 「NARI:○○→手札」のように、山札から手札に加えたカードの名前が入るログがある(Codex指摘)。ログは画面に出していないので、見た目は変わらない
     });
     gs.on('toast', (data) => {
+      if (data && (data.only === 0 || data.only === 1)) { // 本人にだけ届ける知らせ(手札に残るカードの名前が入る物)。相手にも観戦者にも送らない
+        const d = Object.assign({}, data); delete d.only; delete d.secret;
+        if (this.sockets[data.only]) this.sockets[data.only].emit('toast', d);
+        return;
+      }
       for (let i = 0; i < 2; i++) {
         if (this.sockets[i]) this.sockets[i].emit('toast', data);
       }
