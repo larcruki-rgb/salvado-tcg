@@ -64,12 +64,17 @@ let T = 5000000; Spectate._setClock(() => T);
     // 終わっても、結果は100秒後
     x.room.handleAction(x.a, 'surrender', {}); await wait(100);
     const live = Spectate.liveList(new Map([['r', x.room]]));
-    ok(evs(x.b, 'gameOver').length === 1 && evs(w, 'gameOver').length === 0 && x.room.state === 'finished' && Spectate.watchable(x.room) === false && Spectate.joinable(x.room) === true && live.count === 0,
-      'D13) 対戦が終わっても、観戦者にはまだ結果が届かない(一覧からは外れるが、見ている人・見直す人は続きを見られる)');
+    ok(evs(x.b, 'gameOver').length === 1 && evs(w, 'gameOver').length === 0 && x.room.state === 'finished' && Spectate.watchable(x.room) === false && Spectate.joinable(x.room) === true && Spectate.watchTail(x.room) === true && live.count === 1,
+      'D13) 対戦が終わっても、観戦者にはまだ結果が届かない。一覧にも載ったまま(すぐ消えると、終わった事が先に分かる)');
     const w3 = sock(); const in3 = x.room.addWatcher(w3);
     T += 100000; x.room._watchFlush();
     const go = evs(w, 'gameOver')[0];
-    ok(in3 && go && go.spectator === true && go.winner === 1 && go.loser === 0 && evs(w3, 'gameOver').length === 1 && Spectate.joinable(x.room) === false && x.room._watchQ.length === 0, 'D14) 100秒後に結果が届く。流し終えたら、もう入れない');
+    ok(in3 && go && go.spectator === true && go.winner === 1 && go.loser === 0 && evs(w3, 'gameOver').length === 1 && Spectate.joinable(x.room) === false && Spectate.watchTail(x.room) === false && x.room._watchQ.length === 0 && Spectate.liveList(new Map([['r', x.room]])).count === 0, 'D14) 100秒後に結果が届く。流し終えたら、一覧から外れ、もう入れない');
+    { const js = fs.readFileSync(path.join(ROOT, 'server/index.js'), 'utf8');
+      const guarded = (js.match(/if \(!Spectate\.watchTail\(room\)\) rooms\.delete\(/g) || []).length, sweep = /if \(Spectate\.watchTail\(room\)\) continue;[^\n]*\n\s*let humans/.test(js);
+      const iSave = js.indexOf("await Settings.set('lobby_flags', next)"), iSet = js.indexOf('Spectate.setHandsOn(next.watchHands)');
+      ok(guarded === 3 && sweep, 'D24) 流し終えていない対戦の部屋は、2人が抜けても消さない(抜けた時の3か所と定期掃除)');
+      ok(iSave > 0 && iSet > iSave && js.indexOf('Spectate.setHandsOn(b.watchHands)') < 0, 'D25) 手札のスイッチは、検証と保存が済んでからメモリに入れる'); }
     stop(x); }
 
   // ロビーのスイッチ watchHands を閉じる → その時から、流れる盤面は手札なし

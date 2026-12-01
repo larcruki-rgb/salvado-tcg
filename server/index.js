@@ -176,7 +176,7 @@ function detachSocketFromRooms(socket, exceptRoomId, opts) {
     }
     if (noHumansLeft(room)) {
       stopRoomAi(room); // 終わった部屋(結果画面など)から最後の人が抜けた時も、CPU役を止める
-      rooms.delete(rid);
+      if (!Spectate.watchTail(room)) rooms.delete(rid); // 観戦者に流し終えていない対戦は残す(定期掃除が後で消す)
       if (quickMatchWaiting === rid) quickMatchWaiting = null;
     }
   }
@@ -925,7 +925,7 @@ io.on('connection', (socket) => {
           room.leave(socket);
           if (noHumansLeft(room)) {
             stopRoomAi(room);
-            rooms.delete(roomId);
+            if (!Spectate.watchTail(room)) rooms.delete(roomId); // 観戦者に流し終えていない対戦は残す(定期掃除が後で消す)
             if (quickMatchWaiting === roomId) quickMatchWaiting = null;
           }
         }, RECONNECT_GRACE_MS);
@@ -933,7 +933,7 @@ io.on('connection', (socket) => {
         room.leave(socket);
         if (noHumansLeft(room)) {
           stopRoomAi(room);
-          rooms.delete(roomId);
+          if (!Spectate.watchTail(room)) rooms.delete(roomId); // 観戦者に流し終えていない対戦は残す(定期掃除が後で消す)
           if (quickMatchWaiting === roomId) quickMatchWaiting = null;
         }
       }
@@ -952,6 +952,7 @@ setInterval(() => {
     if (waitingDisconnected || room._pendingBossRush) continue;
     // 募集(hold)付きの待機部屋は、人が座っていなくても期限までは残す
     if (holdOf(room)) { if (holdAlive(room)) continue; if (dropHold(rid, 'expired')) removed++; continue; }
+    if (Spectate.watchTail(room)) continue; // 観戦者に流し終えていない対戦(決着から長くて10分)は、まだ消さない
     let humans = [0, 1].filter(i => room.sockets[i] && room.sockets[i] !== room._aiSocket && room.sockets[i].connected !== false).length;
     let finishedLong = room.state === 'finished' && room.finishedAt && now - room.finishedAt > 10 * 60 * 1000;
     // 経過時間だけを理由に削除はしない(長時間のエンドレス戦などプレイ中の部屋を消してしまうため)
@@ -1307,11 +1308,12 @@ app.post('/api/app/lobby-flags', async (req, res) => {
     if (b.showPlayedToday !== undefined) { if (typeof b.showPlayedToday !== 'boolean') return res.status(400).json({ error: 'showPlayedToday は true/false' }); next.showPlayedToday = b.showPlayedToday; }
     if (b.starterDeck !== undefined) { if (!require('../shared/cards').STARTER_DECKS[b.starterDeck]) return res.status(400).json({ error: 'starterDeck は fantasy / lovecome / creator' }); next.starterDeck = b.starterDeck; }
     if (b.newUi167 !== undefined) { if (typeof b.newUi167 !== 'boolean') return res.status(400).json({ error: 'newUi167 は true/false' }); next.newUi167 = b.newUi167; }
-    if (b.watchHands !== undefined) { if (typeof b.watchHands !== 'boolean') return res.status(400).json({ error: 'watchHands は true/false' }); next.watchHands = b.watchHands; Spectate.setHandsOn(b.watchHands); } // 観戦で両者の手札を見せるか(閉じると、その時から手札を抜いて流す)
+    if (b.watchHands !== undefined) { if (typeof b.watchHands !== 'boolean') return res.status(400).json({ error: 'watchHands は true/false' }); next.watchHands = b.watchHands; } // 観戦で両者の手札を見せるか(閉じると、その時から手札を抜いて流す)
     if (b.newcardsTeaser !== undefined) { if (b.newcardsTeaser !== 'auto' && b.newcardsTeaser !== 'off') return res.status(400).json({ error: 'newcardsTeaser は auto / off' }); next.newcardsTeaser = b.newcardsTeaser; }
     if (b.newcardsWhen !== undefined) { if (typeof b.newcardsWhen !== 'string' || !b.newcardsWhen || b.newcardsWhen.length > 20) return res.status(400).json({ error: 'newcardsWhen は20文字までの文字列' }); next.newcardsWhen = b.newcardsWhen; }
     if (b.newcardsGroup !== undefined) { if (typeof b.newcardsGroup !== 'string' || !Lobby.TEASER_GROUPS.includes(b.newcardsGroup)) return res.status(400).json({ error: 'newcardsGroup は ' + Lobby.TEASER_GROUPS.join(' / ') }); next.newcardsGroup = b.newcardsGroup; }
     await Settings.set('lobby_flags', next); await Lobby.refreshStarter();
+    Spectate.setHandsOn(next.watchHands); // 検証と保存が済んでから、メモリの値を変える(はじかれた要求・保存の失敗で手札が開かないように)
     res.json({ ok: true, flags: next });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

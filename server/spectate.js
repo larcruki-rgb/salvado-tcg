@@ -43,10 +43,12 @@ function watchable(room) {
   if (!(room && room.state === 'playing' && room.game && pvpType(room))) return false;
   return !hasUnreleased(room); // 公開されたら見られる
 }
-// 観戦に入れるか: 進行中の対戦と、終わった直後でまだ流し終えていない対戦(観戦者には 100 秒おくれで届くので、本当の決着の後もしばらく続きがある)
+// 観戦に入れるか・一覧に載せるか: 進行中の対戦と、終わった直後でまだ流し終えていない対戦(観戦者には 100 秒おくれで届くので、本当の決着の後もしばらく続きがある)
+// 終わった対戦で、観戦者に流す分がまだ残っているか(残っている間は、部屋を消さない。server/index.js)
+function watchTail(room) { return !!(room && room.state === 'finished' && room._watchQ && room._watchQ.length > 0); }
 function joinable(room) {
   if (watchable(room)) return true;
-  return !!(room && room.state === 'finished' && room.game && pvpType(room) && room._watchQ && room._watchQ.length && !hasUnreleased(room));
+  return !!(watchTail(room) && room.game && pvpType(room) && !hasUnreleased(room));
 }
 // 観戦用の合言葉(部屋のIDとは別。部屋のIDを一覧に出さないため)
 function ensureId(room) { if (!room.watchId) room.watchId = crypto.randomBytes(8).toString('hex'); return room.watchId; }
@@ -65,7 +67,7 @@ function findByWatchId(rooms, id) {
 function liveList(rooms) {
   const all = [];
   if (!rooms) return { count: 0, list: [] };
-  for (const [, r] of rooms) { if (watchable(r)) all.push(r); }
+  for (const [, r] of rooms) { if (joinable(r)) all.push(r); } // 終わった直後でも、観戦者に流し終えるまでは載せておく(すぐ消すと、終わった事が先に分かる)
   all.sort((a, b) => (b.startedAt || b.createdAt || 0) - (a.startedAt || a.createdAt || 0));
   const d = delayMs(); // おくらせている時、「Nターン目」は観戦者に見えている所のターン(今のターンを出すと先の展開が分かる)
   return {
@@ -74,5 +76,5 @@ function liveList(rooms) {
     list: all.slice(0, LIST_MAX).map(r => { const n = names(r); return { id: ensureId(r), a: n[0], b: n[1], turn: d > 0 ? (r._watchTurn || 1) : ((r.game && r.game.G && r.game.G.turn) || 1), watchers: r.spectators ? r.spectators.size : 0 }; }),
   };
 }
-module.exports = { MAX_WATCHERS, LABELS, DELAY_DEFAULT_MS, OPEN_MIN_MS, QUEUE_MAX, QUEUE_MAX_BYTES, hasUnreleased, pvpType, watchable, joinable, ensureId, names, isDefaultName, findByWatchId, liveList,
+module.exports = { MAX_WATCHERS, LABELS, DELAY_DEFAULT_MS, OPEN_MIN_MS, QUEUE_MAX, QUEUE_MAX_BYTES, hasUnreleased, pvpType, watchable, joinable, watchTail, ensureId, names, isDefaultName, findByWatchId, liveList,
   now, delayMs, setHandsOn, handsOn, stripHands, _setClock: f => { _clock = f || null; } };
