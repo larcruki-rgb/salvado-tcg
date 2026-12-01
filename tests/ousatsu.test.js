@@ -111,5 +111,47 @@ async function fight(gs, prompts, atk, assign) {
     ai.handleEnchantTarget({ card: { id: 'healthy_sleep' }, targets: T }); ok(r.fieldIdx === 1, 'A18) CPU: アトリアの方が強くても、エンチャントはステイルに付ける');
     ai.handleEnchantTarget({ card: { id: 'alminium' }, targets: T }); ok(r.fieldIdx === 0, 'A18) CPU: アルミホイルはステイルに付けない'); ai.stop();
     gs.G.players[0].hand = ['holy_sword', 'healthy_sleep', 'miiko', 'reichen', 'kaera'].map(mc); ok(gs.G.players[0].hand[ai.pickManaCard()].id === 'kaera', 'A19) CPU: エンチャントとミーコを応援に置かない'); }
+
+  // ================= 声(2026-12-01 ケーさんが選んだ。アプリに同梱) =================
+  { const client = fs.readFileSync(path.join(ROOT, 'client/client.js'), 'utf8'); const vm = require('vm');
+    const FILES = ['steil_voice', 'steil_holy_sword_voice', 'atria_voice', 'atria_heal_voice', 'atria_regen_voice'];
+    ok(FILES.every(f => { try { return fs.statSync(path.join(ROOT, 'client/img', f + '.mp3')).size > 8000; } catch (e) { return false; } }), 'V1) 声のファイル5本が client/img にある');
+    // client.js の声の表と選び方の関数だけを取り出して動かす(画面は要らない)
+    const a = client.indexOf('var CARD_VOICES = '), b = client.indexOf('var CARD_ABILITY_VOICES = '), c = client.indexOf('function playVoice(');
+    const box = {}; vm.createContext(box);
+    vm.runInContext(client.slice(a, client.indexOf('\n', a)) + '\n' + client.slice(b, c) + '\nthis.T = { CARD_VOICES: CARD_VOICES, abilityVoiceFor: abilityVoiceFor, swordAttachVoice: swordAttachVoice, reset: function() { _swordSeen = null; } };', box);
+    const T = box.T;
+    ok(T.CARD_VOICES.steil === 'img/steil_voice.mp3' && T.CARD_VOICES.atria === 'img/atria_voice.mp3', 'V2) 登場の声: ステイル・アトリア');
+    ok(T.abilityVoiceFor({ cardId: 'atria', abilityId: 'atria_heal', text: 'アトリア → 勇者 ステイル 全回復' }) === 'img/atria_heal_voice.mp3'
+      && T.abilityVoiceFor({ cardId: 'atria', text: 'アトリア → 勇者 ステイル 全回復' }) === 'img/atria_heal_voice.mp3', 'V3) アトリアの応援1(回復)の声');
+    ok(T.abilityVoiceFor({ cardId: 'atria', text: 'アトリア → 勇者 ステイル 蘇生' }) === 'img/atria_regen_voice.mp3', 'V4) アトリアの応援3(蘇生)の声');
+    ok(T.abilityVoiceFor({ cardId: 'atria', text: '鏖殺公 アトリア' }) === null, 'V5) アトリアのそれ以外の知らせは、能力の声を出さない(登場の声になる)');
+    ok(T.abilityVoiceFor({ cardId: 'holy_sword', by: 'steil' }) === 'img/steil_holy_sword_voice.mp3' && T.abilityVoiceFor({ cardId: 'holy_sword', by: 'orion' }) === 'img/holy_sword_orion_voice.mp3'
+      && T.abilityVoiceFor({ cardId: 'reichen' }) === 'img/reichen_ability_voice.mp3', 'V6) 聖剣の破壊: ステイルは聖剣の声。ほかの勇者・ほかのカードは今まで通り');
+    // 聖剣が付いた瞬間の声: 前の盤面との差で見つける
+    const st = (mine, theirs) => ({ me: { field: mine }, opp: { field: theirs } });
+    const card = (id, uid, sw) => ({ id, uid, enchantments: Array.from({ length: sw || 0 }, () => ({ id: 'holy_sword' })) });
+    T.reset(); const r1 = T.swordAttachVoice(st([card('steil', 1, 1)], []));                       // 最初の盤面(入り直し・観戦の途中参加): 付いていても鳴らさない
+    const r2 = T.swordAttachVoice(st([card('steil', 1, 1)], []));                                  // 変わらない
+    const r3 = T.swordAttachVoice(st([card('steil', 1, 1), card('steil', 2, 0)], [card('orion', 3, 0)])); // 2体目が出た
+    const r4 = T.swordAttachVoice(st([card('steil', 1, 1), card('steil', 2, 1)], [card('orion', 3, 1)])); // 2体目に付いた(オリオンにも付いたが、オリオンは対象外)
+    const r5 = T.swordAttachVoice(st([card('steil', 1, 2), card('steil', 2, 1)], [card('steil', 9, 1)])); // 1体目に2本目 / 相手の場に聖剣つきで現れた(=前の盤面にいない)
+    const r6 = T.swordAttachVoice(st([card('steil', 1, 1)], [card('steil', 9, 2)]));               // 1本外れた / 相手のステイルに付いた
+    const r7 = T.swordAttachVoice(st([card('steil', 1, 1)], [card('steil', 9, 2)]));
+    ok(r1 === null && r2 === null && r3 === null && r4 && r4.cardId === 'steil' && r4.url === 'img/steil_holy_sword_voice.mp3' && r5 && r5.cardId === 'steil' && r6 && r6.cardId === 'steil' && r7 === null,
+      'V7) 聖剣が付いた瞬間だけ鳴る(最初の盤面・変化なし・聖剣つきで現れた時・外れた時は鳴らない。相手のステイルでも鳴る)');
+    ok(/_swordSeen = null; \/\/ 新しい対戦/.test(client) && /var _sv = swordAttachVoice\(state\); if \(_sv\) playVoice\(_sv\.cardId, _sv\.url\);/.test(client), 'V8) 盤面が届くたびに調べ、対戦が始まる時に覚えを消している'); }
+  // サーバーが送る知らせが、声の見分けに使う形になっているか(回復=abilityId、蘇生=「〜 蘇生」の知らせ)
+  { const { gs, prompts } = setup(0); const a = put(gs, 0, 'atria'), s = put(gs, 0, 'steil'); s.damage = 300; const res = []; gs.on('resolveResults', d => res.push(...d.results));
+    quiet(() => gs.activateAbility(0, 'activated_atria_heal', 0)); await settle(gs, prompts, p => p.type === 'atria_heal_target' ? { targetIdx: p.data.targets[0].idx } : undefined);
+    const r = res.find(x => x.cardId === 'atria');
+    ok(r && r.abilityId === 'atria_heal' && r.isActivated === true && /全回復/.test(r.desc), 'V9) 回復の解決結果に、アトリアの印(cardId・abilityId=atria_heal・起動能力)が付く'); }
+  { const { gs, prompts } = setup(0); put(gs, 0, 'atria'); const s = put(gs, 0, 'steil'); put(gs, 1, 'tomo'); const toasts = []; gs.toast = (m, t, c) => toasts.push([m, t, c].join('|'));
+    await fight(gs, prompts, [s], { 1: 0 });
+    ok(toasts.includes('アトリア → 勇者 ステイル 蘇生|effect|atria'), 'V10) 蘇生の知らせは「アトリア → 名前 蘇生」・effect・atria で出る(' + toasts.filter(x => /蘇生/.test(x)).join(' / ') + ')'); }
+  { const { gs, prompts } = setup(0); const s = put(gs, 0, 'steil', ['holy_sword']); ['haste', 'vigilance', 'activated_holy_sword'].forEach(x => s.abilities.push(x)); put(gs, 1, 'atria'); const toasts = []; gs.toast = (m, t, c, o) => toasts.push({ m, t, c, by: o && o.by });
+    quiet(() => gs.activateAbility(0, 'activated_holy_sword', 0)); await settle(gs, prompts, p => p.type === 'holy_sword_target' ? { targetIdx: p.data.targets[0].idx, pi: p.data.targets[0].pi } : undefined);
+    const d = toasts.find(x => x.c === 'holy_sword');
+    ok(d && d.t === 'destroy' && d.by === 'steil' && count(gs, 1, 'atria') === 0, 'V11) ステイルが聖剣で破壊: 知らせに by=steil が付く(=聖剣の声が鳴る)'); }
   console.log(fails ? 'RESULT FAIL ' + fails : 'RESULT ALL PASS'); process.exit(fails ? 1 : 0);
 })();
