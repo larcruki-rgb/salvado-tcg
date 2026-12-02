@@ -312,6 +312,7 @@ bash tests/run_unit.sh   # tests/*.test.js を全部。prompt_timeout / timer_pr
 - server/index.js: `previewDeck(deck)` = hasUnreleasedCards。クイックマッチ拒否・joinRoom の部屋制限(`!Release.allOpen()` の間だけ動く)・`closeWaitingNewCardRooms` は previewTester で「先行テストの人の部屋だけ残す」。`GET /api/app/newcards` → `{released, groups}`。`POST /api/app/newcards {"groups":{"kawauso":true}}`(知らない名前・真偽値以外は400。指定したグループだけ変わる)。`/api/user/:id/unlocks` に `groups` が増えた
 - client/client.js: `isHiddenNewCard(id)`(release 付きは `_unlocked.groups[release]`、クエスト報酬は従来の newCardsVisible)。デッキ編集の欄と＋ボタンで使う。DECK_SECTIONS に「かわうそ」節
 - client/cards.html: 節 `id="kawauso"` とナビ `id="navKawauso"` は display:none で始まり、`/api/app/newcards` の groups(または本人の /unlocks の groups)で出す。新しいグループを足す時は「節の id=グループ名、ナビの id=nav+先頭大文字」
+- **後から表示される節の文の収め直し（2026-12-02）**: `client/cards.html` の文字を縮める処理は、隠れている節（display:none）では高さが測れず空振りする。読み込みが終わった後に節が表示されると（先行テストのアカウントは問い合わせが2回なので起きやすい）、文が11pxのまま欄からはみ出してフレーバーが切れていた（アトリア・メンバーシップ限定コンテンツで発覚。空振りすると切れるのは かわうそ1枚・十三魔王3枚・ousatsu 2枚・報酬クエスト1枚）。`.group` の style の変化を MutationObserver で見て、表示された時に収め直すようにした。**アプリに同梱の cards.html（v30 まで）は直っていない**ので、次にアプリを作り直す時に入る。同じコミットで、メンバーシップ限定コンテンツを「公開と同時に、だれでも使えます」の小見出しから外し、ステイル・アトリアと同じクエスト報酬の列に入れた（v174 の直し漏れ）
 - 旧クライアント(1.3.5)はかわうそを DECK_CARDS に持たないので、デッキに入れられない。公開後、1.3.5 の人が v28 の人と当たっても、相手のかわうそは shared/cards.js(サーバー配信)で描ける(新しい質問の種類は無い)
 - テスト: tests/deck_validation.test.js V10、tests/release.test.js T5/T6
 
