@@ -220,6 +220,10 @@
   .card-frame-desc .keyword{color:#c04060;font-weight:bold;}
   .card-frame-desc .cost-inline{color:#666;font-style:italic;}
   .card-frame-desc .card-flavor{color:#888;font-size:0.91em;font-style:italic;margin-top:8px;display:block;}
+  /* クエスト報酬カード: 解除するまで「？」で見せる(中身は隠す。解除済みと分かったら下のスクリプトが card-mystery を外す) */
+  .card-mystery > :not(.card-frame-img){visibility:hidden;}
+  .card-mystery::before{content:'？';position:absolute;top:49px;left:9px;width:262px;height:172px;z-index:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#575080,#221c33);color:#f6e9a8;font-size:104px;font-weight:bold;font-family:'SoeiKakuPop','Zen Maru Gothic',sans-serif;text-shadow:0 4px 0 rgba(0,0,0,0.35);}
+  .card-mystery::after{content:'報酬カード\A' attr(data-quest) '\Aをクリアすると見られます';white-space:pre-wrap;position:absolute;top:229px;left:10px;width:260px;height:138px;z-index:3;box-sizing:border-box;padding:10px 12px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.8;font-weight:bold;color:#5a4a2a;font-family:'Hiragino Kaku Gothic Pro','Yu Gothic',sans-serif;}
   .card-frame-footer{position:absolute;bottom:7px;left:23px;right:23px;z-index:3;display:flex;justify-content:space-between;font-weight:bold;font-family:'SoeiKakuPop','Zen Maru Gothic',sans-serif;}
   .card-frame-atk{color:#cc2222;-webkit-text-stroke:0.5px #fff;}
   .card-frame-atk .stat-label{font-size:12px;margin-right:2px;}
@@ -243,10 +247,7 @@
   <a href="#fantasy" style="background-image:url(img/maoria.png);"><span>サルベドファンタジー</span></a>
   <a href="#creator" style="background-image:url(img/salvado_cat.png);"><span>クリエイターチーム</span></a>
   <a href="#channel_unei" style="background:linear-gradient(135deg,#2e1a00,#4a2a00);border-color:#cc6600;"><span>チャンネル運営</span></a>
-  <a href="#kawauso" id="navKawauso" style="display:none;background-image:url(img/kawauso_kawauso.jpg);"><span>かわうそ</span></a>
-  <a href="#maou13" id="navMaou13" style="display:none;background-image:url(img/captain_joe.jpg);"><span>十三魔王</span></a>
   <a href="#ousatsu" id="navOusatsu" style="display:none;background-image:url(img/atria.jpg);"><span>傷つくあなた</span></a>
-  <a href="#quest_reward" id="navQuestReward" style="display:none;background:linear-gradient(135deg,#2a2400,#4a3c00);border-color:#e0b040;"><span>クエスト報酬</span></a>
 </div>
 
 <!-- ============================== -->
@@ -450,6 +451,99 @@
   <div class="card-frame-textbox">
     <div class="card-frame-tags"><span class="tag">人間</span><span class="tag">一般人</span></div>
     <div class="card-frame-desc">登場時:自分と相手の場にいる全ての<span class="keyword">ヒロイン</span>カードを持ち主の手札に戻す。（エンチャントは破壊される）<br><br><span class="card-flavor">「水素水の美味しいお店行かない？」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="kawauso" data-quest="クエスト「かわうそ本当にかわいそ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name">かわうそ</div>
+  <div class="card-frame-cost">1</div>
+  <div class="card-frame-art"><img src="img/kawauso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">動物</span></div>
+    <div class="card-frame-desc">自分の場の「かわうそ」トークンの攻撃+100。このカードが何体いても+100。<br><br><span class="card-flavor">「かわうそ」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-support card-framed card-mystery" data-reward="kawauso_kawauso" data-quest="クエスト「かわうそ本当にかわいそ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame_support.png">
+  <div class="card-frame-name">かわうそかわうそ</div>
+  <div class="card-frame-cost">3</div>
+  <div class="card-frame-art"><img src="img/kawauso_kawauso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag tag-support">サポート</span></div>
+    <div class="card-frame-desc">攻撃100 HP100の「かわうそ」トークンを2体投稿する。<br><br><span class="card-flavor">「かわうそ～」</span></div>
+  </div>
+</div>
+
+<div class="card card-support card-framed card-mystery" data-reward="kawauso_kawaiso" data-quest="クエスト「かわうそ本当にかわいそ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame_support.png">
+  <div class="card-frame-name">かわうそかわいそ</div>
+  <div class="card-frame-cost">1</div>
+  <div class="card-frame-art"><img src="img/kawauso_kawaiso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag tag-support">サポート</span></div>
+    <div class="card-frame-desc"><span class="keyword">割り込み</span><br>自分の場の「かわうそ」(トークン含む)をすべて破壊する。それは蘇生できない。破壊した数×100点のダメージを相手に与え、同じ数×100点のLPを回復する。<br><br><span class="card-flavor">「全部、あなたのおかげです」</span></div>
+  </div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="kawauso_kawauso" data-quest="クエスト「かわうそ本当にかわいそ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name">かわうそ</div>
+  <div class="card-frame-cost">0</div>
+  <div class="card-frame-art"><img src="img/token_kawauso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">動物</span><span class="tag">トークン</span></div>
+    <div class="card-frame-desc">「かわうそかわうそ」で出てくるトークン。デッキには入れられない。</div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="menhera" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name"><img src="img/cardname/menhera.png" alt="メンヘラヒロイン"></div>
+  <div class="card-frame-cost">2</div>
+  <div class="card-frame-art"><img src="img/menhera.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">人間</span></div>
+    <div class="card-frame-desc">場(お互い)にいる『ヒロイン』属性を持つキャラ1体につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「私以外の女と話さないで」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="yandere" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name"><img src="img/cardname/yandere.png" alt="ヤンデレヒロイン"></div>
+  <div class="card-frame-cost">2</div>
+  <div class="card-frame-art"><img src="img/yandere.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">人間</span></div>
+    <div class="card-frame-desc">自分のゴミ箱にある『主人公』属性を持つカード1枚につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「あなたは私のことだけを見ていてくださいね」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-support card-framed card-mystery" data-reward="daisuke_dare" data-quest="クエスト「大食冠ゼラチネを撃破せよ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame_support.png">
+  <div class="card-frame-name"><img src="img/cardname/daisuke_dare.png" alt="ダイスケ誰その男"></div>
+  <div class="card-frame-cost">2</div>
+  <div class="card-frame-art"><img src="img/daisuke_dare.png" style="width:100%;height:100%;object-fit:cover;object-position:62% center;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag tag-support">サポート</span></div>
+    <div class="card-frame-desc"><span class="keyword">割り込み</span><br>場にいる全ての主人公(お互い)を、「ダイスケ」トークン(攻撃100/HP100)に変える。攻撃・ブロック中ならそのまま続く。</div>
+  </div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="daisuke_dare" data-quest="クエスト「大食冠ゼラチネを撃破せよ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name"><img src="img/cardname/token_daisuke.png" alt="ダイスケ"></div>
+  <div class="card-frame-cost">0</div>
+  <div class="card-frame-art"><img src="img/token_daisuke.png" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">人間</span><span class="tag">トークン</span></div>
+    <div class="card-frame-desc">「ダイスケ、誰その男は」で主人公が変わった姿のトークン。デッキには入れられない。</div>
   </div>
   <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
 </div>
@@ -780,6 +874,119 @@
 
 </div>
 
+<div class="subgroup-title">漫画：ゼラチネ</div>
+<div class="video-banner" onclick="expandVideo(this,'rCN3kFvq3oM')">
+  <img src="https://img.youtube.com/vi/rCN3kFvq3oM/maxresdefault.jpg" alt="ゼラチネ">
+  <div class="play-btn"></div>
+</div>
+<div class="card-row">
+
+<div class="card card-creature card-framed card-mystery" data-reward="zeratine" data-quest="クエスト「大食冠ゼラチネを撃破せよ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
+  <div class="card-frame-name"><img src="img/cardname/zeratine.png" alt="大食冠 ゼラチネ"></div>
+  <div class="card-frame-cost">6</div>
+  <div class="card-frame-art"><img src="img/zeratine.png" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">魔王</span><span class="tag">13魔王</span><span class="tag tag-hero">ヒロイン</span></div>
+    <div class="card-frame-desc"><span class="cost-inline">【分裂】応援3＋タップ：</span>このカードを生贄に捧げる。残りHP÷100体の「ゼラチネ子供」(100/100)を出す(最大10体)。<br><span class="cost-inline">【捕食】：</span>自分の他のキャラ1体を生贄に捧げる。その<span class="keyword">元の</span>攻撃・HP分、このカードを強化する(場にいる間)。捕食は1回使うと、次の自分のターンの開始時まで使えない。<br><br><span class="card-flavor">「私はスライムだぞ？」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">300</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">300</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="zeratine" data-quest="クエスト「大食冠ゼラチネを撃破せよ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name"><img src="img/cardname/token_zeratine_child.png" alt="ゼラチネ子供"></div>
+  <div class="card-frame-cost">0</div>
+  <div class="card-frame-art"><img src="img/token_zeratine_child.png" style="width:100%;height:100%;object-fit:cover;object-position:35% 25%;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">スライム</span><span class="tag">魔物</span><span class="tag">トークン</span></div>
+    <div class="card-frame-desc">ゼラチネの分裂で出るトークン。デッキには入れられない。</div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="lead" data-quest="クエスト「大食冠ゼラチネを撃破せよ」(★★★)">
+  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
+  <div class="card-frame-name"><img src="img/cardname/lead.png" alt="店主 リード"></div>
+  <div class="card-frame-cost">2</div>
+  <div class="card-frame-art"><img src="img/lead.png" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">料理人</span><span class="tag tag-hero">主人公</span></div>
+    <div class="card-frame-desc"><span class="cost-inline">【応援3】+T：</span>山札からキャラクターカードをランダムに1枚、手札に加える。<br><br><span class="card-flavor">「はいどうぞ。サンドイッチだ」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+</div>
+
+<div class="subgroup-title">漫画：オリオン</div>
+<div class="video-banner" onclick="expandVideo(this,'Ez9HoZq4JU0')">
+  <img src="https://img.youtube.com/vi/Ez9HoZq4JU0/maxresdefault.jpg" alt="オリオン">
+  <div class="play-btn"></div>
+</div>
+<div class="card-row">
+
+<div class="card card-creature card-framed card-mystery" data-reward="orion" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
+  <div class="card-frame-name"><img src="img/cardname/orion.png" alt="自覚なき勇者 オリオン"></div>
+  <div class="card-frame-cost">2</div>
+  <div class="card-frame-art"><img src="img/orion.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">人間</span><span class="tag">勇者</span><span class="tag tag-hero">主人公</span></div>
+    <div class="card-frame-desc">このカードが場に出た時、デッキから「勇者の聖剣」を1枚手札に加える。<br><br><span class="card-flavor">「そうだ…僕は勇者だ」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+<div class="card card-enchant card-framed card-mystery" data-reward="holy_sword" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame_enchant_rare.png">
+  <div class="card-frame-name"><img src="img/cardname/holy_sword.png" alt="勇者の聖剣"></div>
+  <div class="card-frame-cost">3</div>
+  <div class="card-frame-art"><img src="img/holy_sword.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag tag-enchant">エンチャント</span></div>
+    <div class="card-frame-desc">『勇者』属性のカードにしかエンチャントできない。<br>エンチャントされた勇者の攻撃とHPを<span class="keyword">+300</span>し、<span class="keyword">俊足</span>・<span class="keyword">油断しない</span>と以下の能力を付与する。<br><span class="cost-inline">【応援3】＋タップ：</span>相手の場の『13魔王』・『魔王』・『魔物』属性を持つキャラ1体を破壊する。それは蘇生できない。この効果は割り込まれず、打ち消されない。<br>装備先が勇者でなくなると、効果はなくなる。<br><br><span class="card-flavor">「魔王を倒すことができるのは、聖剣に選ばれた勇者のみ」</span></div>
+  </div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="captain_joe" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
+  <div class="card-frame-name"><img src="img/cardname/captain_joe.png" alt="冥海主 キャプテン・ジョー"></div>
+  <div class="card-frame-cost">4</div>
+  <div class="card-frame-art"><img src="img/captain_joe.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">魔王</span><span class="tag">13魔王</span><span class="tag tag-hero">ヒロイン</span></div>
+    <div class="card-frame-desc"><span class="cost-inline">【応援2】：</span>自分の場に攻撃100 HP100の『魔物』属性を持つ「サメ魔物」トークンを1体投稿する。<br><span class="cost-inline">【応援2】：</span>自分の場の『13魔王』・『魔王』・『魔物』属性を持つキャラの攻撃とHPをターン終了時まで<span class="keyword">+100</span>する。このカード自身には適用されない。<br>どちらもタップは不要。<br><br><span class="card-flavor">「今宵もあたし様のライブが…始まる！」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">200</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="black_vortex" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
+  <div class="card-frame-name"><img src="img/cardname/black_vortex.png" alt="ブラックヴォルテックス号"></div>
+  <div class="card-frame-cost">3</div>
+  <div class="card-frame-art"><img src="img/black_vortex.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">船</span></div>
+    <div class="card-frame-desc">このカードは攻撃にもブロックにも参加できない。<br>このカードが場にいる限り、自分の『魔物』属性を持つキャラの攻撃とHPは<span class="keyword">+100</span>される。<br>自分の『13魔王』・『魔王』・『魔物』属性を持つキャラが破壊される時、このカードを生贄に捧げて(蘇生不可)、そのキャラを<span class="keyword">蘇生</span>できる。<br><br><span class="card-flavor">「たらら～♪」</span></div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">0</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">300</span></span></div>
+</div>
+
+<div class="card card-creature card-framed card-mystery" data-reward="captain_joe" data-quest="クエスト「愛が重すぎる海賊船」(★★★★)">
+  <img class="card-frame-img" src="img/card_frame.png">
+  <div class="card-frame-name"><img src="img/cardname/token_shark.png" alt="サメ魔物"></div>
+  <div class="card-frame-cost">0</div>
+  <div class="card-frame-art"><img src="img/token_shark.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
+  <div class="card-frame-textbox">
+    <div class="card-frame-tags"><span class="tag">魔物</span><span class="tag">トークン</span></div>
+    <div class="card-frame-desc">「冥海主 キャプテン・ジョー」の能力で出てくるトークン。デッキには入れられない。</div>
+  </div>
+  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
+</div>
+
+</div>
+
 </div>
 </div>
 
@@ -1067,164 +1274,12 @@
 </div>
 </div>
 
-<!-- ============================== -->
-<!-- かわうそ(2026-10-29) -->
-<!-- ============================== -->
-<div class="group" id="kawauso" style="display:none;">
-<div class="group-title">かわうそ</div>
-<div class="subgroup-title">クエスト「かわうそ本当にかわいそ」(★★★)をクリアすると使えるようになります</div>
-<div class="card-row">
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name">かわうそ</div>
-  <div class="card-frame-cost">1</div>
-  <div class="card-frame-art"><img src="img/kawauso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">動物</span></div>
-    <div class="card-frame-desc">自分の場の「かわうそ」トークンの攻撃+100。このカードが何体いても+100。<br><br><span class="card-flavor">「かわうそ」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-<div class="card card-support card-framed">
-  <img class="card-frame-img" src="img/card_frame_support.png">
-  <div class="card-frame-name">かわうそかわうそ</div>
-  <div class="card-frame-cost">3</div>
-  <div class="card-frame-art"><img src="img/kawauso_kawauso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag tag-support">サポート</span></div>
-    <div class="card-frame-desc">攻撃100 HP100の「かわうそ」トークンを2体投稿する。<br><br><span class="card-flavor">「かわうそ～」</span></div>
-  </div>
-</div>
-
-<div class="card card-support card-framed">
-  <img class="card-frame-img" src="img/card_frame_support.png">
-  <div class="card-frame-name">かわうそかわいそ</div>
-  <div class="card-frame-cost">1</div>
-  <div class="card-frame-art"><img src="img/kawauso_kawaiso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag tag-support">サポート</span></div>
-    <div class="card-frame-desc"><span class="keyword">割り込み</span><br>自分の場の「かわうそ」(トークン含む)をすべて破壊する。それは蘇生できない。破壊した数×100点のダメージを相手に与え、同じ数×100点のLPを回復する。<br><br><span class="card-flavor">「全部、あなたのおかげです」</span></div>
-  </div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name">かわうそ</div>
-  <div class="card-frame-cost">0</div>
-  <div class="card-frame-art"><img src="img/token_kawauso.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">動物</span><span class="tag">トークン</span></div>
-    <div class="card-frame-desc">「かわうそかわうそ」で出てくるトークン。デッキには入れられない。</div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-</div>
-</div>
-
-<!-- ============================== -->
-<!-- 十三魔王(2026-11-29 公開予定。公開スイッチ maou13 が開くまで出ない) -->
-<!-- ============================== -->
-<div class="group" id="maou13" style="display:none;">
-<div class="group-title">十三魔王</div>
-<div class="subgroup-title">クエスト「愛が重すぎる海賊船」(★★★★)をクリアすると使えるようになります</div>
-<div class="card-row">
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
-  <div class="card-frame-name"><img src="img/cardname/orion.png" alt="自覚なき勇者 オリオン"></div>
-  <div class="card-frame-cost">2</div>
-  <div class="card-frame-art"><img src="img/orion.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">人間</span><span class="tag">勇者</span><span class="tag tag-hero">主人公</span></div>
-    <div class="card-frame-desc">このカードが場に出た時、デッキから「勇者の聖剣」を1枚手札に加える。<br><br><span class="card-flavor">「そうだ…僕は勇者だ」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-<div class="card card-enchant card-framed">
-  <img class="card-frame-img" src="img/card_frame_enchant_rare.png">
-  <div class="card-frame-name"><img src="img/cardname/holy_sword.png" alt="勇者の聖剣"></div>
-  <div class="card-frame-cost">3</div>
-  <div class="card-frame-art"><img src="img/holy_sword.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag tag-enchant">エンチャント</span></div>
-    <div class="card-frame-desc">『勇者』属性のカードにしかエンチャントできない。<br>エンチャントされた勇者の攻撃とHPを<span class="keyword">+300</span>し、<span class="keyword">俊足</span>・<span class="keyword">油断しない</span>と以下の能力を付与する。<br><span class="cost-inline">【応援3】＋タップ：</span>相手の場の『13魔王』・『魔王』・『魔物』属性を持つキャラ1体を破壊する。それは蘇生できない。この効果は割り込まれず、打ち消されない。<br>装備先が勇者でなくなると、効果はなくなる。<br><br><span class="card-flavor">「魔王を倒すことができるのは、聖剣に選ばれた勇者のみ」</span></div>
-  </div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
-  <div class="card-frame-name"><img src="img/cardname/captain_joe.png" alt="冥海主 キャプテン・ジョー"></div>
-  <div class="card-frame-cost">4</div>
-  <div class="card-frame-art"><img src="img/captain_joe.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">魔王</span><span class="tag">13魔王</span><span class="tag tag-hero">ヒロイン</span></div>
-    <div class="card-frame-desc"><span class="cost-inline">【応援2】：</span>自分の場に攻撃100 HP100の『魔物』属性を持つ「サメ魔物」トークンを1体投稿する。<br><span class="cost-inline">【応援2】：</span>自分の場の『13魔王』・『魔王』・『魔物』属性を持つキャラの攻撃とHPをターン終了時まで<span class="keyword">+100</span>する。このカード自身には適用されない。<br>どちらもタップは不要。<br><br><span class="card-flavor">「今宵もあたし様のライブが…始まる！」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">200</span></span></div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
-  <div class="card-frame-name"><img src="img/cardname/black_vortex.png" alt="ブラックヴォルテックス号"></div>
-  <div class="card-frame-cost">3</div>
-  <div class="card-frame-art"><img src="img/black_vortex.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">船</span></div>
-    <div class="card-frame-desc">このカードは攻撃にもブロックにも参加できない。<br>このカードが場にいる限り、自分の『魔物』属性を持つキャラの攻撃とHPは<span class="keyword">+100</span>される。<br>自分の『13魔王』・『魔王』・『魔物』属性を持つキャラが破壊される時、このカードを生贄に捧げて(蘇生不可)、そのキャラを<span class="keyword">蘇生</span>できる。<br><br><span class="card-flavor">「たらら～♪」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">0</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">300</span></span></div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name"><img src="img/cardname/menhera.png" alt="メンヘラヒロイン"></div>
-  <div class="card-frame-cost">2</div>
-  <div class="card-frame-art"><img src="img/menhera.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">人間</span></div>
-    <div class="card-frame-desc">場(お互い)にいる『ヒロイン』属性を持つキャラ1体につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「私以外の女と話さないで」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name"><img src="img/cardname/yandere.png" alt="ヤンデレヒロイン"></div>
-  <div class="card-frame-cost">2</div>
-  <div class="card-frame-art"><img src="img/yandere.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">人間</span></div>
-    <div class="card-frame-desc">自分のゴミ箱にある『主人公』属性を持つカード1枚につき、攻撃<span class="keyword">+100</span>。<br><br><span class="card-flavor">「あなたは私のことだけを見ていてくださいね」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name"><img src="img/cardname/token_shark.png" alt="サメ魔物"></div>
-  <div class="card-frame-cost">0</div>
-  <div class="card-frame-art"><img src="img/token_shark.jpg" style="width:100%;height:100%;object-fit:cover;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">魔物</span><span class="tag">トークン</span></div>
-    <div class="card-frame-desc">「冥海主 キャプテン・ジョー」の能力で出てくるトークン。デッキには入れられない。</div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-</div>
-</div>
-
 <!-- 傷つくあなたが好き(公開スイッチ ousatsu が開くまで出ない) -->
 <div class="group" id="ousatsu" style="display:none;">
 <div class="group-title">傷つくあなたが好き</div>
-<div class="subgroup-title">クエスト「傷つくあなたが好き」(★★★★)をクリアすると使えるようになります</div>
 <div class="card-row">
 
-<div class="card card-creature card-framed">
+<div class="card card-creature card-framed card-mystery" data-reward="steil" data-quest="クエスト「傷つくあなたが好き」(★★★★)">
   <img class="card-frame-img" src="img/card_frame_creature_rare.png">
   <div class="card-frame-name"><img src="img/cardname/steil.png" alt="勇者 ステイル"></div>
   <div class="card-frame-cost">4</div>
@@ -1236,7 +1291,7 @@
   <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">400</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">400</span></span></div>
 </div>
 
-<div class="card card-creature card-framed">
+<div class="card card-creature card-framed card-mystery" data-reward="atria" data-quest="クエスト「傷つくあなたが好き」(★★★★)">
   <img class="card-frame-img" src="img/card_frame_creature_rare.png">
   <div class="card-frame-name"><img src="img/cardname/atria.png" alt="鏖殺公 アトリア"></div>
   <div class="card-frame-cost">5</div>
@@ -1248,7 +1303,7 @@
   <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">400</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">200</span></span></div>
 </div>
 
-<div class="card card-kiyaku card-framed">
+<div class="card card-kiyaku card-framed card-mystery" data-reward="membership" data-quest="クエスト「傷つくあなたが好き」(★★★★)">
   <img class="card-frame-img" src="img/card_frame_kiyaku_rare.png">
   <div class="card-frame-name"><img src="img/cardname/membership.png" alt="メンバーシップ限定コンテンツ"></div>
   <div class="card-frame-cost">2</div>
@@ -1262,90 +1317,32 @@
 </div>
 </div>
 
-<div class="group" id="quest_reward" style="display:none;">
-<div class="group-title">クエスト報酬</div>
-<div class="subgroup-title">クエスト「大食冠ゼラチネを撃破せよ」(★★★)をクリアすると使えるようになります</div>
-<div class="card-row">
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
-  <div class="card-frame-name"><img src="img/cardname/zeratine.png" alt="大食冠 ゼラチネ"></div>
-  <div class="card-frame-cost">6</div>
-  <div class="card-frame-art"><img src="img/zeratine.png" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">魔王</span><span class="tag">13魔王</span><span class="tag tag-hero">ヒロイン</span></div>
-    <div class="card-frame-desc"><span class="cost-inline">【分裂】応援3＋タップ：</span>このカードを生贄に捧げる。残りHP÷100体の「ゼラチネ子供」(100/100)を出す(最大10体)。<br><span class="cost-inline">【捕食】：</span>自分の他のキャラ1体を生贄に捧げる。その<span class="keyword">元の</span>攻撃・HP分、このカードを強化する(場にいる間)。捕食は1回使うと、次の自分のターンの開始時まで使えない。<br><br><span class="card-flavor">「私はスライムだぞ？」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">300</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">300</span></span></div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name"><img src="img/cardname/token_zeratine_child.png" alt="ゼラチネ子供"></div>
-  <div class="card-frame-cost">0</div>
-  <div class="card-frame-art"><img src="img/token_zeratine_child.png" style="width:100%;height:100%;object-fit:cover;object-position:35% 25%;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">スライム</span><span class="tag">魔物</span><span class="tag">トークン</span></div>
-    <div class="card-frame-desc">ゼラチネの分裂で出るトークン。デッキには入れられない。</div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame_creature_rare.png">
-  <div class="card-frame-name"><img src="img/cardname/lead.png" alt="店主 リード"></div>
-  <div class="card-frame-cost">2</div>
-  <div class="card-frame-art"><img src="img/lead.png" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">料理人</span><span class="tag tag-hero">主人公</span></div>
-    <div class="card-frame-desc"><span class="cost-inline">【応援3】+T：</span>山札からキャラクターカードをランダムに1枚、手札に加える。<br><br><span class="card-flavor">「はいどうぞ。サンドイッチだ」</span></div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-<div class="card card-support card-framed">
-  <img class="card-frame-img" src="img/card_frame_support.png">
-  <div class="card-frame-name"><img src="img/cardname/daisuke_dare.png" alt="ダイスケ誰その男"></div>
-  <div class="card-frame-cost">2</div>
-  <div class="card-frame-art"><img src="img/daisuke_dare.png" style="width:100%;height:100%;object-fit:cover;object-position:62% center;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag tag-support">サポート</span></div>
-    <div class="card-frame-desc"><span class="keyword">割り込み</span><br>場にいる全ての主人公(お互い)を、「ダイスケ」トークン(攻撃100/HP100)に変える。攻撃・ブロック中ならそのまま続く。</div>
-  </div>
-</div>
-
-<div class="card card-creature card-framed">
-  <img class="card-frame-img" src="img/card_frame.png">
-  <div class="card-frame-name"><img src="img/cardname/token_daisuke.png" alt="ダイスケ"></div>
-  <div class="card-frame-cost">0</div>
-  <div class="card-frame-art"><img src="img/token_daisuke.png" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;"></div>
-  <div class="card-frame-textbox">
-    <div class="card-frame-tags"><span class="tag">人間</span><span class="tag">トークン</span></div>
-    <div class="card-frame-desc">「ダイスケ、誰その男は」で主人公が変わった姿のトークン。デッキには入れられない。</div>
-  </div>
-  <div class="card-frame-footer"><span class="card-frame-atk"><span class="stat-label">ATK</span><span class="stat-num">100</span></span><span class="card-frame-hp"><span class="stat-label">HP</span><span class="stat-num">100</span></span></div>
-</div>
-
-</div>
-</div>
-
 <script>
-// 新カード(クエスト報酬)の節は、この人に公開されている時だけ出す(公開スイッチがオン、または先行テストのアカウント)
+// 1) 公開前の節(傷つくあなたが好き 等)は、公開スイッチがオン、または先行テストのアカウントの時だけ出す
+// 2) クエスト報酬カード(class="card-mystery" data-reward="カードID")は「？」で始まり、この人が解除済みと分かったカードだけ中身を見せる
+//    (トークンは、それを出すカードのIDで判定する。読めなかった時・未ログインの時は「？」のまま)
 (function(){
   var base = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ? 'https://game.sarubedo.jp' : '';
-  function show(){ var g = document.getElementById('quest_reward'), n = document.getElementById('navQuestReward'); if (g) g.style.display = ''; if (n) n.style.display = ''; }
-  // グループ別の公開(かわうそ等): 節の id とグループ名が同じ。ナビは nav + 先頭大文字の id
+  // グループ別の公開: 節の id とグループ名が同じ。ナビは nav + 先頭大文字の id
   function showGroups(groups){ if (!groups) return; Object.keys(groups).forEach(function(k){ if (!groups[k]) return; var g = document.getElementById(k), n = document.getElementById('nav' + k.charAt(0).toUpperCase() + k.slice(1)); if (g) g.style.display = ''; if (n) n.style.display = ''; }); }
+  function reveal(u){
+    var all = !!(u && u.all), cards = (u && Array.isArray(u.cards)) ? u.cards : [];
+    var els = document.querySelectorAll('.card-mystery[data-reward]');
+    for (var i = 0; i < els.length; i++) { if (all || cards.indexOf(els[i].getAttribute('data-reward')) >= 0) els[i].classList.remove('card-mystery'); }
+  }
   function ls(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+  var pid = ls('salvado_player_id'), tk = ls('salvado_auth_token'), dk = ls('salvado_device_key');
   fetch(base + '/api/app/newcards?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
-    var allOpen = !!(j && j.released);
-    if (j && j.released) show();
-    if (j && j.groups) { showGroups(j.groups); allOpen = allOpen && Object.keys(j.groups).every(function(k){ return j.groups[k]; }); }
-    if (allOpen) return;
-    // 公開前: ログイン中なら、本人が先行テストの対象かをサーバーに聞く
-    var pid = ls('salvado_player_id'), tk = ls('salvado_auth_token');
-    if (!pid || !tk) return;
-    return fetch(base + '/api/user/' + encodeURIComponent(pid) + '/unlocks', { headers: { Authorization: 'Bearer ' + tk } }).then(function(r){ return r.ok ? r.json() : null; }).then(function(u){ if (u && (u.visible || u.all)) show(); if (u && u.all) showGroups(Object.keys(u.groups || {}).reduce(function(o,k){ o[k] = true; return o; }, {})); else if (u) showGroups(u.groups); });
+    if (j && j.groups) showGroups(j.groups);
+  }).catch(function(){}).then(function(){
+    // 本人の解除済みカード(と、先行テストの対象か)をサーバーに聞く。アカウント(u_)はログイン中だけ、ゲストはクリアした端末の鍵で通る
+    if (!pid || (pid.indexOf('u_') === 0 && !tk)) return;
+    var h = {}; if (tk) h['Authorization'] = 'Bearer ' + tk; if (dk) h['x-device-key'] = dk;
+    return fetch(base + '/api/user/' + encodeURIComponent(pid) + '/unlocks', { headers: h, cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(u){
+      if (!u) return;
+      if (u.all) showGroups(Object.keys(u.groups || {}).reduce(function(o,k){ o[k] = true; return o; }, {})); else showGroups(u.groups);
+      reveal(u);
+    });
   }).catch(function(){});
 })();
 </script>
